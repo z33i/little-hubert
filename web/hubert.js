@@ -227,6 +227,13 @@ function startParty() {
   bus.emit('party'); saveGame();
 }
 
+const partyOver = () => { G.party = false; UI.toast('What a party', 'Everyone has gone home happy. Host another whenever you like.', 'heart'); };
+function endParty() { // the guests leave while the screen is dark
+  if (!G.party || G.locked || UI.talkState || UI.open) return;
+  G.locked = true; sound.play('sleep'); UI.fade(true);
+  setTimeout(() => { partyOver(); UI.fade(false); G.locked = false; saveGame(); }, 1250);
+}
+
 bus.on('dawn', () => {
   if (isBuilt('garden')) { give('flower', 2); UI.toast('Good morning', 'The mushroom garden grew 2 flowers for you.', 'flower'); }
   if (isBuilt('cherrytree')) { give('cherry', 3); UI.toast('Breakfast', 'Three cherries fell off your little tree.', 'cherry'); }

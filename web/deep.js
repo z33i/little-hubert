@@ -13,16 +13,16 @@ const seeking = () => S.active.ollie && S.quests.ollie === 2;
 const CITY = [32330, 33000, 33540, 34400, 35060].map((x, i) => ({ x, y: groundY(x) - 118, wet: 0, k: 0, i }));
 const cityLit = () => CITY.reduce((n, l) => n + l.k, 0) / 5;
 const VASES = [32560, 33230, 33990, 34740].map((x, i) => ({ x, y: groundY(x), m: 1, t: 0, i, gift: ['pearl', 'crystal', 'shell', 'pearl'][i] }));
-const CHIMNEYS = [30950, 32790, 34600].map(x => ({ x, y: groundY(x), t: 0 }));
+const CHIMNEYS = [30950, 32790, 34600, 37050, 38600, 40050].map(x => ({ x, y: groundY(x), t: 0 }));
 const GLOWS = [];
-for (let i = 0; i < 64; i++) { const x = 29420 + i * 99 + hash(i + 2) * 60, y = groundY(x); if (y > 620 && x < 35700) GLOWS.push({ x, y, k: Math.floor(hash(i + 8) * 3), s: 0.7 + hash(i + 5) * 0.8, col: ['#7ff0d8', '#8fb6ff', '#ff9fd6', '#c79bff', '#ffd27a'][Math.floor(hash(i + 12) * 5)], i }); }
+for (let i = 0; i < 112; i++) { const x = 29420 + i * 99 + hash(i + 2) * 60, y = groundY(x); if (y > 620 && x < WORLD_R - 100) GLOWS.push({ x, y, k: Math.floor(hash(i + 8) * 3), s: 0.7 + hash(i + 5) * 0.8, col: ['#7ff0d8', '#8fb6ff', '#ff9fd6', '#c79bff', '#ffd27a'][Math.floor(hash(i + 12) * 5)], i }); }
 for (let i = 0; i < 9; i++) jellies.push({ hx: 29420 + i * 225, hy: 420 + i * 235 - (i % 3) * 190, x: 0, y: 0, r: 20 + hash(i + 70) * 16, ph: i * 2.3, cd: 0, col: ['#8fd3ff', '#d7a6ff', '#9ff0d8'][i % 3] });
 const HOUSES = [];
 CITY.forEach((l, g) => [[-250, 'dome', 1], [-165, 'tower', 0.9], [-70, 'dome', 1.25], [85, 'tower', 1.15], [190, 'dome', 0.95], [280, 'column', 1]].forEach(([dx, kind, s], j) => { const x = l.x + dx + hash(g * 7 + j) * 26; if (Math.abs(x - 33770) > 165) HOUSES.push({ x, kind, s: s * (0.88 + hash(g * 5 + j) * 0.3), g, j: g * 6 + j }); }));
 const STATUE = { x: 33770, y: groundY(33770) };
 let tooDeep = 0, freshAir = 0, exhale = 0;
 
-const dressed = () => S.perks.scuba && otter.mode === 'swim' && otter.floating < 0.02 ? smooth(18, 52, otter.y - surfaceY(otter.x)) : 0;
+const dressed = () => S.perks.scuba && !gearOff && otter.mode === 'swim' && otter.floating < 0.02 ? smooth(18, 52, otter.y - surfaceY(otter.x)) : 0;
 
 function touchParts(bx, by) {
   if (!seeking()) return;
@@ -41,19 +41,20 @@ function deepTargets(add) {
   if (otter.x < 31000) return;
   for (const l of CITY) if (!S.city.includes(l.i)) add(l.x, l.y, 38, () => lightLantern(l), true);
   for (const v of VASES) if (v.m > 0) add(v.x, v.y - 24, 34, () => {
-    v.m -= 0.035; if (Math.random() < 0.3) part('dust', v.x + rand(-12, 12), v.y - 50, rand(-30, 30), -rand(10, 40), 0.9, rand(4, 7), '#8f86a8'); if (v.m > 0) return;
+    if (v.m <= 0) return; v.m -= 0.035; if (Math.random() < 0.3) part('dust', v.x + rand(-12, 12), v.y - 50, rand(-30, 30), -rand(10, 40), 0.9, rand(4, 7), '#8f86a8'); if (v.m > 0) return;
     v.m = 0; v.t = rand(180, 260); sound.play('pop', 0.7); sound.play('chime'); give(v.gift, v.gift === 'shell' ? 3 : 1, v.x, v.y - 60); burst('bubble', v.x, v.y - 50, 14, 110, 1.2, 5); bus.emit('vase');
   }, true);
+  merTargets(add);
 }
 // Under water a jet finds what it is meant for
 function deepAim(mx, my) {
   let best = null, bd = 270; const see = (x, y) => { const d = hypot(x - mx, y - my); if (d < bd && (x - mx) * otter.face > -50) { bd = d; best = Math.atan2(y - my, x - mx); } };
   if (!S.flags.chest) see(CHEST.x, CHEST.y - 14);
-  if (otter.x > 31000) { for (const l of CITY) if (!S.city.includes(l.i)) see(l.x, l.y); for (const v of VASES) if (v.m > 0) see(v.x, v.y - 24); }
+  if (otter.x > 31000) { for (const l of CITY) if (!S.city.includes(l.i)) see(l.x, l.y); for (const v of VASES) if (v.m > 0) see(v.x, v.y - 24); merAims(see); }
   return best;
 }
 function updateDeep(dt) {
-  const o = otter; tooDeep -= dt; freshAir -= dt;
+  const o = otter; tooDeep -= dt; freshAir -= dt; updateMer(dt);
   for (const l of CITY) { l.k = damp(l.k, S.city.includes(l.i) ? 1 : 0, 1.2, dt); if (!S.city.includes(l.i)) l.wet = Math.max(0, l.wet - dt * 0.05); }
   for (const v of VASES) if (v.m <= 0) { v.t -= dt; if (v.t < 0) v.m = 1; }
   for (const h of CHIMNEYS) { h.t -= dt; if (h.t < 0 && Math.abs(h.x - G.cam.x) < 1000) { h.t = rand(0.16, 0.3); bubbles.push({ x: h.x + rand(-9, 9), y: h.y - 84, r: rand(4, 11), ph: rand(TAU) }); } }
@@ -101,8 +102,9 @@ function drawDeepBack(c, L, R, T, B) { // before the ground
   c.fillStyle = css('#1d1a4a', 0.55 * k); c.fillRect(L, T, R - L, B - T);
   if (R < 31500) return;
   // Far houses, hazy
-  for (const [par, base, a, s] of [[0.45, 190, 0.35, 0.8], [0.7, 110, 0.5, 1]]) { const off = G.cam.x * (1 - par); c.globalAlpha = a * k * smooth(31300, 32300, G.cam.x); for (let i = Math.floor((L - off) / 120) - 1; i < (R - off) / 120 + 1; i++) { const x = i * 120 + hash(i + 31) * 50 + off, y = groundY(clamp(x, 31700, 35600)) - base + 90, h = (110 + hash(i + 9) * 190) * s, w = (32 + hash(i + 4) * 26) * s; c.fillStyle = par < 0.6 ? '#39407c' : '#434b88'; c.beginPath(); c.moveTo(x - w, y + 120); c.lineTo(x - w, y - h + w); c.arc(x, y - h + w, w, Math.PI, 0); c.lineTo(x + w, y + 120); c.fill(); const lit = cityLit(); for (let j = 0; j < 3; j++) if (hash(i * 3 + j) < lit) fillEll(c, x + (j - 1) * w * 0.5, y - h + w * 1.5 + j * 26, 4.5 * s, 6 * s, '#ffd98a'); } } c.globalAlpha = 1;
+  for (const [par, base, a, s] of [[0.45, 190, 0.35, 0.8], [0.7, 110, 0.5, 1]]) { const off = G.cam.x * (1 - par); c.globalAlpha = a * k * smooth(31300, 32300, G.cam.x); for (let i = Math.floor((L - off) / 120) - 1; i < (R - off) / 120 + 1; i++) { const x = i * 120 + hash(i + 31) * 50 + off, y = groundY(clamp(x, 31700, 40400)) - base + 90, h = (110 + hash(i + 9) * 190) * s, w = (32 + hash(i + 4) * 26) * s; c.fillStyle = par < 0.6 ? '#39407c' : '#434b88'; c.beginPath(); c.moveTo(x - w, y + 120); c.lineTo(x - w, y - h + w); c.arc(x, y - h + w, w, Math.PI, 0); c.lineTo(x + w, y + 120); c.fill(); const lit = cityGlow(x); for (let j = 0; j < 3; j++) if (hash(i * 3 + j) < lit) fillEll(c, x + (j - 1) * w * 0.5, y - h + w * 1.5 + j * 26, 4.5 * s, 6 * s, '#ffd98a'); } } c.globalAlpha = 1;
   for (const h of HOUSES) if (h.x > L - 110 && h.x < R + 110) drawHouse(c, h); if (Math.abs(STATUE.x - G.cam.x) < (R - L) / 2 + 160) drawStatue(c);
+  drawMerCity(c, L, R);
 }
 const litCol = (dark, lit, k) => mix(dark, lit, clamp(k, 0, 1));
 function drawHouse(c, h) {
@@ -133,6 +135,7 @@ function drawDeep(c, L, R) { // on the ground, behind the animals
   for (const h of CHIMNEYS) if (h.x > L - 60 && h.x < R + 60) { c.fillStyle = '#3b3a5e'; c.beginPath(); c.moveTo(h.x - 34, h.y + 8); c.lineTo(h.x - 15, h.y - 82); c.lineTo(h.x + 14, h.y - 86); c.lineTo(h.x + 36, h.y + 8); c.fill(); fillEll(c, h.x, h.y - 84, 15, 5, '#ff9d6b'); fillEll(c, h.x - 8, h.y - 40, 5, 12, 'rgba(255,255,255,.08)'); }
   for (const v of VASES) if (v.x > L - 60 && v.x < R + 60) { const on = v.m > 0; c.save(); c.translate(v.x, v.y + 4); if (!on) c.globalAlpha = 0.85; c.rotate(on ? Math.sin(G.t * 30) * (1 - v.m) * 0.06 : 0.1); c.fillStyle = '#b5714f'; c.beginPath(); c.moveTo(-9, 0); c.bezierCurveTo(-34, -20, -24, -44, -9, -50); c.lineTo(-11, -58); c.lineTo(11, -58); c.lineTo(9, -50); c.bezierCurveTo(24, -44, 34, -20, 9, 0); c.fill(); c.strokeStyle = '#f0d9a8'; c.lineWidth = 2.6; c.beginPath(); for (let i = 0; i < 9; i++) c.lineTo(-20 + i * 5, i % 2 ? -24 : -30); c.stroke(); if (on) { fillEll(c, 0, -59, 13, 5, '#8a5239'); fillEll(c, 0, -64, 4, 4, '#8a5239'); if (Math.sin(G.t * 1.7 + v.i) > 0.6) fillEll(c, 10, -44, 2.4, 2.4, '#fff4c4'); } else fillEll(c, 0, -58, 9, 3, '#3a2430'); c.restore(); }
   for (const l of CITY) if (l.x > L - 80 && l.x < R + 80) { const g = groundY(l.x), A = litCol('#59618f', '#c7a25c', l.k), k = Math.max(l.k, l.wet * 0.4); line(c, l.x, g + 4, l.x, l.y + 20, A, 8); fillEll(c, l.x, g + 2, 20, 7, A); rrect(c, l.x - 19, l.y - 22, 38, 42, 9); c.fillStyle = litCol('#2a305c', '#ffe6a0', k); c.fill(); c.strokeStyle = A; c.lineWidth = 5; c.stroke(); line(c, l.x, l.y - 20, l.x, l.y + 18, A, 3); c.fillStyle = A; c.beginPath(); c.moveTo(l.x - 27, l.y - 20); c.lineTo(l.x, l.y - 44); c.lineTo(l.x + 27, l.y - 20); c.fill(); fillEll(c, l.x, l.y - 46, 5, 5, A); if (!S.city.includes(l.i)) { const q = 0.5 + 0.5 * Math.sin(G.t * 2.4); c.globalAlpha = 0.35 + q * 0.5; drop(c, l.x, l.y - 68, 0.9, '#bfeef0'); c.globalAlpha = 1; } }
+  drawMerThings(c, L, R);
 }
 // The mountain that hides the city, in front of everything
 function drawSeaMount(c, L, R, T, B) {
@@ -141,7 +144,7 @@ function drawSeaMount(c, L, R, T, B) {
   c.beginPath(); if (x0 === a) { const ya = Math.max(T - 60, top(a)), yb = Math.min(B + 60, cavernCeil(a)); for (let y = ya; y < yb; y += 26) c.lineTo(a - 8 + wob(y), y); c.lineTo(a - 2, cavernCeil(a) - 6); }
   for (let x = x0; x <= x1; x += 14) c.lineTo(x, cavernCeil(x)); for (let x = x1; x >= x0; x -= 14) c.lineTo(x, top(x)); c.closePath();
   const g = c.createLinearGradient(0, -420, 0, 2300); g.addColorStop(0, mix('#8d8b86', '#2c3350', n)); g.addColorStop(0.16, mix('#75757c', '#262c48', n)); g.addColorStop(0.5, '#343a62'); g.addColorStop(1, '#241f4a'); c.fillStyle = g; c.fill(); c.save(); c.clip();
-  for (let i = 0; i < 70; i++) { const x = a + 40 + hash(i) * 4300, y = -330 + hash(i + 40) * 2560; if (x > L - 90 && x < R + 90 && y > T - 60 && y < B + 60) fillEll(c, x, y, 30 + hash(i + 3) * 46, 16 + hash(i + 6) * 22, i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(10,10,40,.12)', hash(i) - 0.5); }
+  for (let i = 0; i < 150; i++) { const x = a + 40 + hash(i) * 9200, y = -330 + hash(i + 40) * 2560; if (x > L - 90 && x < R + 90 && y > T - 60 && y < B + 60) fillEll(c, x, y, 30 + hash(i + 3) * 46, 16 + hash(i + 6) * 22, i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(10,10,40,.12)', hash(i) - 0.5); }
   if (T < 200) { c.strokeStyle = mix(leafy.grass, '#2f4a4a', n); c.lineWidth = 26; c.beginPath(); for (let x = Math.max(a - 10, L - 20); x <= x1; x += 14) c.lineTo(x, top(x)); c.stroke(); // somebody carved a sign into the cliff
     const x = a + 118, y = -132; c.globalAlpha = 0.8; c.strokeStyle = mix('#565661', '#1b2038', n); c.lineWidth = 5; c.lineCap = 'round'; ell(c, x, y, 24, 21); c.stroke(); for (const s of [-1, 1]) { ell(c, x + s * 20, y - 18, 7, 7); c.stroke(); fillEll(c, x + s * 9, y - 4, 2.6, 3.2, mix('#565661', '#1b2038', n)); } fillEll(c, x, y + 5, 5, 4, mix('#565661', '#1b2038', n)); line(c, x, y + 38, x, y + 72, mix('#565661', '#1b2038', n), 6); line(c, x, y + 74, x - 13, y + 60, mix('#565661', '#1b2038', n), 6); line(c, x, y + 74, x + 13, y + 60, mix('#565661', '#1b2038', n), 6); c.globalAlpha = 1; }
   c.restore();
@@ -152,7 +155,7 @@ function drawSeaMount(c, L, R, T, B) {
 function deepLights(lights, L, R, T, B) {
   if (R < 28900 || B < 420) return;
   const add = (x, y, r, a, col, g) => { if (x > L - r && x < R + r && y > T - r && y < B + r) lights.push([x, y, r, a, col, g]); };
-  for (const g of GLOWS) add(g.x, g.y - 30 * g.s, 92 * g.s + 26, 0.75 - 0.25 * cityLit() * (g.x > CAVERN.a), g.col, 0.34 - 0.2 * cityLit() * (g.x > CAVERN.a));
+  for (const g of GLOWS) add(g.x, g.y - 30 * g.s, 92 * g.s + 26, 0.75 - 0.25 * cityGlow(g.x) * (g.x > CAVERN.a), g.col, 0.34 - 0.2 * cityGlow(g.x) * (g.x > CAVERN.a));
   for (const h of CHIMNEYS) add(h.x, h.y - 90, 110, 0.7, '#ff9d6b', 0.35);
   for (const l of CITY) add(l.x, l.y, 90 + 250 * l.k, 0.5 + 0.4 * l.k, '#ffcf7a', 0.1 + 0.12 * l.k);
   for (const h of HOUSES) if (CITY[h.g].k > 0.05) add(h.x, groundY(h.x) - 70 * h.s, 140, 0.5 * CITY[h.g].k, '#ffcf7a', 0.05 * CITY[h.g].k);
@@ -161,7 +164,7 @@ function deepLights(lights, L, R, T, B) {
   if (S.flags.city) add(STATUE.x, STATUE.y - 290, 330, 0.85, '#ffd98a', 0.34);
   if (B > 1800 && R > CAVERN.a) for (let i = Math.max(0, Math.floor((L - CAVERN.a) / 74) - 1); i < (R - CAVERN.a) / 74; i++) { const x = CAVERN.a + 74 + i * 74, y = cavernCeil(x); if (x < CAVERN.b - 320) add(x, y + 40, 86, 0.6, '#b8d8ff', 0.18); }
   add(FRIENDS.greta.x + 44, FRIENDS.greta.y - 62, 210, 0.95, '#ffe9a8', 0.5);
-  add(30350, groundY(30350) - 40, 130, 0.6, '#ffd98a', 0.12);
+  add(30350, groundY(30350) - 40, 130, 0.6, '#ffd98a', 0.12); merLights(add);
 }
 
 // ---- Greta, who is only scary until she says hello

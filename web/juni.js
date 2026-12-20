@@ -30,7 +30,7 @@ function settleJuni(x, y) { juni.x = x; juni.y = y; juni.vx = juni.vy = 0; juni.
 // Juni follows exactly where Hubert went, a few steps behind. That works on ice, clouds and rainbows alike.
 function followOtter(dt) {
   const j = juni, o = otter, T = j.trail, last = T[T.length - 1];
-  if (o.mode === 'fly') { j.mode = 'fly'; j.x = B.x - 21; j.y = o.y; j.vx = B.vx; j.face = 1; j.trail = []; j.left = 0; j.glide = 0; j.floating = 0; j.walk = 0; return; }
+  if (o.mode === 'fly' || o.mode === 'ride') { const r = o.mode === 'ride'; j.mode = 'fly'; j.x = r ? o.x - 38 : B.x - 21; j.y = o.y; j.vx = r ? 0 : B.vx; j.face = 1; j.trail = []; j.left = 0; j.glide = 0; j.floating = 0; j.walk = 0; return; }
   if (j.mode === 'fly') { j.mode = o.mode; settleJuni(o.x - o.face * 20, o.y); }
   if (!last) { if (hypot(o.x - j.x, o.y - j.y) > 300) { j.mode = o.mode; settleJuni(o.x - o.face * 64, o.mode === 'land' ? o.y : o.y + 4); } T.push({ x: j.x, y: j.y, m: j.mode, d: 0, g: 0 }); }
   const q = T[T.length - 1], d = hypot(o.x - q.x, o.y - q.y);

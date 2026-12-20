@@ -24,6 +24,7 @@ A cozy otter game for Mac and Windows. Swim the river, catch fish, help the neig
 | P | camera; move the frame with the mouse or the arrow keys, Space takes the picture |
 | E | talk, build, place, use things |
 | B / J / Esc | build list / journal / menu |
+| G | end a party at home |
 | H | drift straight home |
 | Click on the map | drift to a place you already know |
 | M | sound on or off |
@@ -35,13 +36,19 @@ The river goes on behind the Singing Falls: Echo Grotto, Blossom Bank, Sunken Ga
 
 Ollie the octopus can build diving gear (the third favour). With ten minutes of air the otter can follow the sea floor down behind Star Island: into the Midnight Trench and to Otterlantis, the sunken city. Bubbles from the stone chimneys refill the tank.
 
+Past the statue, a gate leads to the part of Otterlantis that never fell asleep: the Pearl Quarter and the Coral Palace. This is where the merotters live, otter on top and fish below. Marin, Lotte, Coralie, Tam, Nilo and Queen Perla have two favours each. There is an organ to play with bubbles, rings to swim through, hiding pups to find, and a fish tail for Hubert to wear.
+
+Rudolph and his sleigh hover over the Home Pool, right outside the cave, from the very first day. Press E to fly to the North Pole, high above Frost Bay. Santa, Rudolph and three elves need help: lost presents to find along the river, cherries, sleigh bells under the snow, toys to build, a giant tree to decorate, and wreaths to jump through. A little door in the calendar opens once a day. There is a Santa hat and a red nose for Hubert, and small Christmas trees for the workshop.
+
+A basket on a long rope hangs over Blossom Bank. Climb in and a black cat winches you up to the Cat Kingdom, a little castle on a mountain top. King Purrcival naps on his throne and Saffron runs the royal kitchen, where she swaps fresh chicken for fish. Bambi, a brown cat, always wants fresh chicken and always wants to be petted. Nemo, an orange cat who is not very bright but very nice, wants to be carried around: press E next to him to pick him up and E again to put him down. A fountain up there fills your cheeks.
+
 Bruno the beaver finally gets his dam, in three favours: tow three big logs to the stakes (E grabs a log), bring stones, reeds and wood, then plug five leaks. A little door in the dam keeps the river open. Behind it lies a pond with a lodge, two beaver kits and the Pond Tench.
 
 Bruno can also build a hot air balloon (at the same time, just talk to him again) once its four parts are found along the river. Arrow keys steer it, Space hops out anywhere. High above the river lies the Cloud Meadow, with Wolke the cloud sheep, Edda the snowy owl, springy clouds and a rainbow to walk on. An empty balloon floats back to the dock at Beaver Bend by itself.
 
 Seasons change every three days. Each has its own colours, its own fish and its own thing to do: sunbathing in summer, heaps of leaves and acorns in autumn, ice to slide on and snow otters in winter.
 
-The workshop (T) makes 16 things: rafts, water lilies, lantern buoys, stone arches, a fish hotel, shell lamps, bubble stones that give air, a sandcastle, benches, campfires and more. Press E to place one, X to take it back. The plans for four of them have to be found or bought. Up to 80 can stand in the river.
+The workshop (T) makes 17 things: rafts, water lilies, lantern buoys, stone arches, a fish hotel, shell lamps, bubble stones that give air, a sandcastle, benches, campfires and more. Press E to place one, X to take it back. The plans for five of them have to be found, earned or bought. Up to 80 can stand in the river.
 
 Juni, another young otter, turns up on the log in the Home Pool after five favours. Juni can swim along everywhere, holds paws while floating, and moves in if you build a nest.
 
@@ -49,9 +56,11 @@ Rocco the raccoon has a market boat that moves every two days. A floating garden
 
 Photos go into an album (12 at most) and, with a picture wall, onto the wall at home. An aquarium holds six of your own fish.
 
-Thirteen favourite stones are hidden in the world. The journal shows which ones you have, all your presents, and what your friends taught you.
+Sixteen favourite stones are hidden in the world. The journal shows which ones you have, all your presents, and what your friends taught you.
 
 The game saves by itself. You cannot lose: running out of breath only makes the otter bob up for air, and that can be switched off in the menu.
+
+The game paints about 60 pictures a second (up to 90, depending on the screen), and fewer while its window is in the background. “Save power” in the menu halves that, which is kind to laptops. On computers without a working graphics card it switches to a lighter picture by itself.
 
 ## Windows version
 
@@ -66,7 +75,7 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 | File | What is inside |
 |------|----------------|
 | `web/world.js` | river shape, places, things to gather, day and night, rain |
-| `web/creatures.js` | the 34 fish, ducklings, neighbours |
+| `web/creatures.js` | the 36 fish, ducklings, neighbours |
 | `web/otter.js` | movement, catching, drawing the otter, outfits |
 | `web/squirt.js` | squirting water and everything that reacts to it |
 | `web/beyond.js` | drawings of the places and neighbours behind the falls |
@@ -74,6 +83,9 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 | `web/dam.js` | Bruno's dam and the pond behind it |
 | `web/clouds.js` | the hot air balloon and the Cloud Meadow |
 | `web/deep.js` | the trench, the sunken city, the diving gear |
+| `web/merotters.js` | the Pearl Quarter, the Coral Palace and everybody who lives there |
+| `web/northpole.js` | the North Pole, the sleigh, Santa, Rudolph and the elves |
+| `web/cats.js` | the Cat Kingdom, the basket lift, Bambi, Nemo, King Purrcival and Saffron |
 | `web/seasons.js` | the four seasons, ice, leaves, snow |
 | `web/visits.js` | daily routines, guests, festivals |
 | `web/juni.js` | Juni, the other otter |
@@ -92,3 +104,7 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 ## Remove it
 
 Delete this folder and the app. The save is in `~/Library/Application Support/LittleHubert` on a Mac and in `%APPDATA%\Little Hubert` on Windows.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Use it, change it, share it. The Nunito font in the Windows version has its own open licence (SIL Open Font License).

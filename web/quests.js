@@ -176,14 +176,15 @@ function talkTo(id) {
   S.met[id] = true; bus.emit('talk', { who: id }); otter.face = friendPos(id).x > otter.x ? 1 : -1;
   if (first) S.stats.friends = Object.keys(S.met).length;
   if (atParty(id)) return UI.talk(id, [PARTY_LINES[id]]);
+  if (giveGift(id)) return;
   const tr = trackOf(id), q = questOf(tr), news = q && (questReady(tr) || !S.active[tr]);
   if (where[id] && !news) { if (where[id].kind === 'guest') return greetGuest(id); return UI.talk(id, [atFest(id) ? pick(FEST_LINES) : tripLine(id)]); }
-  if (!q && id !== 'juni' && Math.random() < 0.4) return UI.talk(id, [pick(SEASONTALK[seasonNow()])]);
+  if (!q && id !== 'juni' && !FRIENDS[id].pole && !FRIENDS[id].cats && FRIENDS[id].x < CAVERN.a && Math.random() < 0.4) return UI.talk(id, [pick(SEASONTALK[seasonNow()])]);
   if (!q) return UI.talk(id, [pick(id === 'bruno' && S.flags.dam ? DAMTALK.concat(SMALLTALK[id]) : SMALLTALK[id])]);
   if (!S.active[tr]) { S.active[tr] = { p: 0 }; if (q.onAsk) q.onAsk(); UI.dirty = true; return UI.talk(id, q.ask, () => UI.toast('New favour', q.title, 'heart')); }
   if (!questReady(tr)) return UI.talk(id, [pick(SMALLTALK[id]), ...tracksOf(id).filter(k => S.active[k] && questOf(k)).map(k => { const [p, n] = questProgress(k); return `${questOf(k).title}: ${p} of ${n} so far. Take your time.`; })]);
   // Hand things over and say thank you
-  if (q.need.items) for (const [k, n] of Object.entries(q.need.items)) k.startsWith('fish:') ? (S.fish[k.slice(5)].have -= n) : (S.inv[k] -= n);
+  if (q.need.items) for (const [k, n] of Object.entries(q.need.items)) k.startsWith('fish:') ? (S.fish[k.slice(5)].have -= n) : k === 'fish' ? spendFish(n) : (S.inv[k] -= n);
   delete S.active[tr]; S.quests[tr] = (S.quests[tr] || 0) + 1;
   UI.dirty = true;
   UI.talk(id, q.done, () => reward(id, q.reward));
@@ -194,6 +195,7 @@ function reward(id, r) {
   if (r.pearl) { give('pearl', r.pearl); got.push(`${r.pearl} pearl${r.pearl > 1 ? 's' : ''}`); }
   if (r.crystal) { give('crystal', r.crystal); got.push(`${r.crystal} crystals`); }
   if (r.stone) { findStone(r.stone); got.push(STONES[r.stone].name.toLowerCase()); }
+  if (r.item) { S.bag[r.item[0]] = (S.bag[r.item[0]] || 0) + r.item[1]; got.push(r.item[2]); }
   if (r.perk) S.perks[r.perk] = true;
   if (r.flag) S.flags[r.flag] = true;
   if (r.lungs) S.perks.lungs = Math.max(S.perks.lungs || 0, r.lungs);
@@ -206,7 +208,7 @@ function reward(id, r) {
 bus.on('*', (ev, d) => {
   for (const id of Object.keys(S.active)) {
     const n = questOf(id) && questOf(id).need;
-    if (!n || n.event !== ev) continue;
+    if (!n || n.event !== ev || (n.test && !n.test(d))) continue;
     const was = questReady(id);
     if (n.streak) S.active[id].p = Math.max(S.active[id].p, d.streak || 0); else S.active[id].p++;
     UI.dirty = true;
@@ -258,6 +260,9 @@ const TASKS = [
   { id: 'sturgeon', text: 'Catch a Grand Sturgeon', ev: 'catch', n: 1, r: 4, test: d => d.sp === 'sturgeon', when: () => S.zones.garden && S.perks.lungs },
   { id: 'mill', text: 'Spin the mill wheel as fast as it goes', ev: 'mill', n: 1, r: 2, when: () => S.zones.mill && S.flags.mill },
   { id: 'sail', text: 'Catch a Little Sailfish', ev: 'catch', n: 1, r: 3, test: d => d.sp === 'sail', when: () => S.zones.bay },
+  { id: 'sleigh', text: 'Ride in Rudolph’s sleigh', ev: 'sleigh', n: 1, r: 2 },
+  { id: 'advent', text: 'Open today’s little door at the North Pole', ev: 'advent', n: 1, r: 2, when: () => S.zones.pole && S.advent !== S.day },
+  { id: 'wreath', text: 'Jump through 3 wreaths at the North Pole', ev: 'wreath', n: 3, r: 3, when: () => S.quests.jingles },
   { id: 'pie', text: 'Bake a cherry pie', ev: 'pie', n: 1, r: 3, when: () => isBuilt('oven') },
   { id: 'gobay', text: 'Say hello to the sea at Lantern Bay', ev: 'zone', n: 1, r: 4, test: d => d.id === 'bay', when: () => S.zones.bay && zoneAt(otter.x).id !== 'bay' },
   { id: 'juggle', text: 'Toss your stone 6 times in a row', ev: 'juggle', n: 1, r: 2, test: d => d.streak >= 6 },
@@ -273,6 +278,11 @@ const TASKS = [
   { id: 'gulper', text: 'Catch a Velvet Gulper', ev: 'catch', n: 1, r: 4, test: d => d.sp === 'gulper', when: () => S.zones.trench },
   { id: 'coela', text: 'Catch a Grandfather Coelacanth', ev: 'catch', n: 1, r: 5, test: d => d.sp === 'coela', when: () => S.zones.city },
   { id: 'vase', text: 'Open 2 old vases in Otterlantis', ev: 'vase', n: 2, r: 3, when: () => S.zones.city },
+  { id: 'rings', text: 'Swim through 4 bubble rings in the Pearl Quarter', ev: 'ring', n: 4, r: 3, when: () => S.zones.pearls },
+  { id: 'clamtickle', text: 'Tickle a giant clam with bubbles', ev: 'clam', n: 1, r: 3, when: () => S.zones.pearls },
+  { id: 'melody', text: 'Play the old island song on the coral organ', ev: 'melody', n: 1, r: 3, when: () => S.met.coralie },
+  { id: 'merwave', text: 'Say hello to 3 swimming merotters', ev: 'merwave', n: 3, r: 2, when: () => S.zones.pearls },
+  { id: 'ribbon', text: 'Catch a Ribbon Angelfish', ev: 'catch', n: 1, r: 4, test: d => d.sp === 'ribbon', when: () => S.zones.pearls },
   { id: 'gocloud', text: 'Fly up to the Cloud Meadow', ev: 'zone', n: 1, r: 3, test: d => d.id === 'clouds', when: () => S.perks.balloon && otter.y > -1000 },
   { id: 'skydive', text: 'Jump from the clouds into the river', ev: 'skydive', n: 1, r: 4, when: () => S.zones.clouds },
   { id: 'spring', text: 'Bounce on a pink cloud 3 times', ev: 'spring', n: 3, r: 2, when: () => S.zones.clouds },
@@ -339,6 +349,8 @@ const HINTS = [
 ];
 // Later hints: each one only when it makes sense, and only for a little while
 const MORE_HINTS = [
+  { id: 'sleigh', text: 'Somebody with a red nose is waiting in the Home Pool. Swim up to the sleigh and press E.', when: () => otter.y > -900, done: () => S.zones.pole },
+  { id: 'bells', text: 'Squirt the heaps of snow with F. The kettle next to Santa fills your cheeks.', when: () => bellHunt() && atPole(), done: () => S.bells.length > 1 },
   { id: 'squirt', text: 'Hold F to squirt water, and aim with the arrow keys. Cherries, dry flowers and friends all like it.', done: () => (S.stats.squirt || 0) > 1.2 },
   { id: 'stone', text: 'Press R to play with your favourite stone. Press R again just before it lands.', done: () => (S.stats.juggle || 0) > 1 },
   { id: 'wear', text: 'Press C to put on the next present from your neighbours.', when: () => S.outfits.length > 1, done: () => S.flags.wore },
@@ -351,6 +363,7 @@ const MORE_HINTS = [
   { id: 'fly', text: 'Arrow keys steer the balloon. Press Space to hop out, wherever you like.', when: () => flying(), done: () => S.zones.clouds },
   { id: 'board', text: 'The balloon is ready at the dock to the right of Bruno. Press E to climb in.', when: () => S.perks.balloon && Math.abs(otter.x - 7300) < 900 && otter.y > -200, done: () => S.flags.flew },
   { id: 'trench', text: 'Your diving gear is ready. Swim past Star Island and follow the sea floor down.', when: () => S.perks.scuba, done: () => S.zones.trench },
+  { id: 'pearls', text: 'There is light behind the statue. Swim on to the right.', when: () => S.zones.city && otter.x > CAVERN.a, done: () => S.zones.pearls },
   { id: 'juni', text: 'Somebody is sitting on the log in the Home Pool. Somebody with whiskers.', when: () => juniHere() && !S.met.juni, done: () => S.met.juni },
   { id: 'place', text: 'Swim or walk to a good spot, then press E to put it there.', when: () => !!placing.id, done: () => S.placed.length > 1 },
   { id: 'take', text: 'Press X next to something you placed to take it back.', when: () => S.placed.length > 0, done: () => S.flags.tookBack },

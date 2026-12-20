@@ -4,15 +4,15 @@
 // G: things that only matter while playing. S: everything that gets saved.
 const G = {
   t: 0, cam: { x: 300, y: -60 }, view: { w: 1200, h: 700 }, scale: 1, dpr: 1, maxDpr: 2, sw: 0, sh: 0, inside: 0, locked: false, paused: false, title: true, near: null, talking: null,
-  grot: 0, high: 0, mapEnd: 0, rain: 0, raining: false, rainTimer: 220, prevTime: 0.32, warm: 0, deepest: 0, party: false, partyT: 0, chime: 0, zone: null, saveT: 0, slow: 0,
+  grot: 0, high: 0, mapEnd: 0, rain: 0, raining: false, rainTimer: 220, prevTime: 0.32, warm: 0, deepest: 0, party: false, partyT: 0, chime: 0, zone: null, saveT: 0, slow: 0, weak: false, away: false,
 };
 function freshState() {
   return {
     v: 1, homeName: 'Hubert’s home', day: 1, time: 0.32, rooms: 1, inv: {}, fish: {}, built: {}, quests: {}, active: {}, met: {}, zones: {}, flags: {}, perks: {}, strays: 0, hint: 0,
-    outfits: ['none'], outfit: 'none', stones: ['river'], stone: 'river', parts: [], city: [], bparts: [], puffs: [], lambs: [], stars: [], logs: [], leaks: [], tasks: [{ id: 'swimout', p: 0 }, { id: 'firstfish', p: 0 }, { id: 'firstpebble', p: 0 }], recent: [],
+    outfits: ['none'], outfit: 'none', stones: ['river'], stone: 'river', parts: [], city: [], pups: [], tablets: [], gifts: [], given: [], bells: [], advent: 0, cats: { fed: 0, spots: [] }, bparts: [], puffs: [], lambs: [], stars: [], logs: [], leaks: [], tasks: [{ id: 'swimout', p: 0 }, { id: 'firstfish', p: 0 }, { id: 'firstpebble', p: 0 }], recent: [],
     
     season0: 1, season: -1, snowmen: [], fests: [], guestDay: 0, buddy: true, bought: [], garden: null, treasure: null, lastSpot: -1, dug: 0, bag: {}, placed: [], photos: [], hung: [], photoN: 0, tank: [],
-    stats: { tasks: 0, favours: 0, friends: 0, shells: 0, pearls: 0, out: false }, opt: { music: 0.6, sfx: 0.8, breath: true },
+    stats: { tasks: 0, favours: 0, friends: 0, shells: 0, pearls: 0, out: false }, opt: { music: 0.6, sfx: 0.8, breath: true, saver: false },
   };
 }
 let S = freshState();
@@ -75,10 +75,12 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' || e.code === 'Enter') input.act = true;
   if (e.code === 'KeyR') input.toss = true;
   if (e.code === 'KeyX' && !G.locked) takeBack();
+  if (e.code === 'KeyG') endParty();
   if (e.code === 'KeyH') goHome();
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); input.mouse = input.spray = null; G.pointer = false; saveGame(); });
+for (const ev of ['focus', 'keydown', 'pointerdown']) addEventListener(ev, () => { G.away = false; }, true);
+addEventListener('blur', () => { G.away = true; keys.clear(); input.mouse = input.spray = null; G.pointer = false; saveGame(); });
 cv.addEventListener('pointerdown', e => {
   if (G.title) return; if (photo.on) return snap(); if (UI.talkState) return UI.nextLine();
   G.pointer = true; if (e.button === 0) { const now = performance.now(); if (now - (G.lastClick || 0) < 300) input.jump = true; G.lastClick = now; } point(e);
@@ -107,8 +109,10 @@ function goHome() {
 // Let the current carry you to a place you already know
 function travel(id) {
   if (id === 'hubert') return goHome();
+  if (id === 'cats') return drift(() => { placeAtHome(); arriveAtCats(); });
+  if (id === 'pole') return drift(() => { placeAtHome(); arriveAtPole(); });
   if (id === 'clouds') return drift(() => { placeAtHome(); Object.assign(otter, { x: 7290, y: cloudTop(7290), mode: 'land', face: 1 }); Object.assign(B, { x: 7420, y: cloudTop(7420), vx: 0, vy: 0 }); });
-  drift(() => { placeAtHome(); Object.assign(otter, { x: ARRIVE[id], y: id === 'city' ? 2680 : id === 'trench' && S.perks.scuba ? 1150 : 8, mode: 'swim', angle: 0 }); });
+  drift(() => { placeAtHome(); Object.assign(otter, { x: ARRIVE[id], y: id === 'city' ? 2680 : id === 'pearls' ? 3040 : id === 'palace' ? 3140 : id === 'trench' && S.perks.scuba ? 1150 : 8, mode: 'swim', angle: 0 }); });
 }
 function drift(arrive) {
   if (G.locked || G.party || UI.talkState || UI.open || G.title) return;
@@ -134,7 +138,7 @@ function step(dt) {
     }
     G.warm -= dt; G.chime = Math.max(0, G.chime - dt * 0.3);
     if (isBuilt('chimes') && Math.abs(otter.x - BUILD.chimes.x) < 26 && Math.abs(otter.vx) > 60 && G.chime <= 0) { G.chime = 1; sound.play('chime'); }
-    if (G.party) { G.partyT += dt; if (Math.random() < dt * 5 && G.partyT < 60) part('confetti', rand(hubertLeft(), -400), -300, rand(-30, 30), rand(0, 40), 3.5, 6, pick(CONFETTI)); if (otter.x > 100) { G.party = false; UI.toast('What a party', 'Everyone has gone home happy. Host another whenever you like.', 'heart'); } }
+    if (G.party) { G.partyT += dt; if (Math.random() < dt * 5 && G.partyT < 60) part('confetti', rand(hubertLeft(), -400), -300, rand(-30, 30), rand(0, 40), 3.5, 6, pick(CONFETTI)); if (otter.x > 100) partyOver(); }
     G.saveT += dt; if (G.saveT > 20) { G.saveT = 0; saveGame(); }
     const ts = UI.talkState;
     if (ts && ts.shown < ts.lines[ts.i].length) { ts.shown = Math.min(ts.lines[ts.i].length, ts.shown + dt * 46); $('#talk .line').textContent = ts.lines[ts.i].slice(0, Math.floor(ts.shown)); if (ts.shown >= ts.lines[ts.i].length) G.talking = null; }
@@ -145,16 +149,24 @@ function step(dt) {
 bus.on('gather', d => { if (d.res === 'shell') S.stats.shells++; if (d.res === 'pearl') S.stats.pearls++; });
 bus.on('newSpecies', d => UI.toast(`New in your journal: ${SPECIES[d.sp].name}`, SPECIES[d.sp].note, 'fish:' + d.sp));
 
-let last = 0;
+// Painting is nearly all the work, so paint no more often than needed. A 144 Hz screen gets every second picture,
+// "Save power" about 30 a second, and a window in the background about 15.
+const frameGap = () => (G.away ? 60 : S.opt.saver || G.weak ? 26 : 9.5); // at least this many ms between two pictures
+let last = 0, hudT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  const gap = frameGap(); if (now - last < gap) return;
   const raw = (now - last) / 1000; last = now;
-  const dt = clamp(raw, 0, 0.05);
-  // Drop to a lower resolution if this Mac cannot keep up
-  if (raw < 0.2 && !G.paused) { G.slow = lerp(G.slow, raw > 0.024 ? 1 : 0, 0.02); if (G.slow > 0.75 && G.maxDpr > 1) { G.maxDpr = Math.max(1, G.maxDpr - 0.5); G.slow = 0; resize(); } }
+  const dt = clamp(raw, 0, 0.1);
+  if (raw < 0.2 && !G.paused && !G.away) keepUp(raw > (gap > 20 ? 0.045 : 0.024));
   if (!G.paused) { for (let left = dt; left > 0.0005; left -= 1 / 60) step(Math.min(left, 1 / 60)); render(); }
   sound.update(dt);
-  if (!G.title) UI.updateHud();
+  if (!G.title && now - hudT > 80) { hudT = now; UI.updateHud(); }
+}
+// A computer that cannot keep up gets a coarser picture, and if even that is too much, fewer of them
+function keepUp(late) {
+  G.slow = lerp(G.slow, late ? 1 : 0, 0.03); if (G.slow < 0.75) return; G.slow = 0;
+  if (G.dpr > 0.61) { G.maxDpr = G.dpr > 1 ? Math.max(1, G.dpr - 0.5) : Math.max(0.6, G.dpr - 0.2); resize(); } else G.weak = true;
 }
 
 function begin() {
@@ -163,6 +175,12 @@ function begin() {
   $('#title').classList.add('gone'); setTimeout(() => { $('#title').hidden = true; }, 900); $('#hud').hidden = false; placeAtHome(); UI.dirty = true;
   UI.banner(hasSave ? `Day ${S.day}` : 'Little Hubert', hasSave ? 'Welcome home' : 'Home, sort of');
 }
+// Without a working graphics card the processor has to fill every pixel itself, so start gently right away
+function noGraphicsCard() {
+  try { const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!gl) return true; const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* then keepUp will find out */ }
+  return false;
+}
+if (noGraphicsCard()) { G.weak = true; G.maxDpr = 0.8; }
 const hasSave = loadGame();
 resize(); G.prevTime = S.time; updateSky(); fillRiver(false); updateCamera(0, true);
 (() => {

@@ -33,8 +33,8 @@ function updateSea(dt) {
 
 // ---- Behind the water
 function drawSeaSky(c, L, w) {
-  const x0 = G.cam.x, cold = smooth(22600, 24000, x0), n = sky.night;
-  if (cold <= 0) return;
+  const x0 = G.cam.x, cold = smooth(22600, 24000, x0) * (1 - poleHere()), n = sky.night;
+  if (cold <= 0.01) return; // the North Pole has northern lights of its own
   const ice = cold * smooth(27000, 25600, x0);
   if (n > 0.35) { // northern lights
     // painted very small, then stretched, so the curtains stay soft

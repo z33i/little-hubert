@@ -2,7 +2,7 @@
 // The river: shape of the ground, water, platforms, things to gather, time and weather.
 // Units: y grows downward and 0 is the water surface. 100 units = 1 metre.
 
-const WORLD_R = 35800, LAND_END = 36400;
+const WORLD_R = 40600, LAND_END = 41200;
 const GROUND_PTS = [
   [0, 236], [200, 330], [700, 390], [1200, 330], [1500, 190], [1800, 150], [2000, 44], [2080, -30], [2260, -34], [2345, 44],
   [2600, 170], [2950, 210], [3300, 430], [3700, 400], [3850, 70], [3930, -28], [4130, -32], [4210, 60], [4450, 300], [4750, 700],
@@ -18,7 +18,9 @@ const GROUND_PTS = [
   [23700, 420], [24100, 380], [24380, 60], [24450, -34], [24950, -44], [25040, 60], [25300, 420], [25800, 640],
   [26300, 1000], [27000, 1350], [27600, 1300], [28000, 800], [28320, 180], [28420, -20], [28560, -46], [28800, -56], [28920, -46], [29060, 60],
   // Where the sea falls away: midnight trench, then the sunken city in a cave under a mountain
-  [29300, 560], [29750, 1350], [30150, 1820], [30550, 2300], [31000, 2780], [31450, 3010], [32000, 3060], [32700, 3030], [33400, 3080], [34100, 3040], [34800, 3070], [35500, 3030], [36400, 3040],
+  [29300, 560], [29750, 1350], [30150, 1820], [30550, 2300], [31000, 2780], [31450, 3010], [32000, 3060], [32700, 3030], [33400, 3080], [34100, 3040], [34800, 3070], [35500, 3030],
+  // Past the statue: the pearl quarter and the coral palace
+  [36000, 3080], [36500, 3330], [37200, 3420], [38000, 3390], [38700, 3480], [39400, 3520], [40000, 3500], [40700, 3480], [41200, 3480],
 ];
 const GSTEP = 10;
 const groundArr = (() => {
@@ -44,10 +46,10 @@ const inGrotto = x => x > GROTTO.a && x < GROTTO.b;
 const grottoCeil = x => -118 - 122 * Math.sqrt(Math.sin(Math.PI * clamp((x - GROTTO.a) / (GROTTO.b - GROTTO.a), 0, 1))) + Math.sin(x * 0.02) * 9 + Math.sin(x * 0.051) * 6;
 
 // ---- The cave of the sunken city, far below the sea
-const CAVERN = { a: 31600, b: 35800 };
+const CAVERN = { a: 31600, b: 40600 };
 function cavernCeil(x) {
-  const t = (x - CAVERN.a) / (CAVERN.b - CAVERN.a), e = smooth(0.92, 1, t);
-  return lerp(2330, 2080, smooth(0, 0.13, t)) + Math.sin(x * 0.004) * 46 + Math.sin(x * 0.013) * 16 + e * e * 1100;
+  const e = smooth(CAVERN.b - 336, CAVERN.b, x);
+  return lerp(2330, 2080, smooth(0, 546, x - CAVERN.a)) - 160 * smooth(36000, 37000, x) + Math.sin(x * 0.004) * 46 + Math.sin(x * 0.013) * 16 + e * e * 1100;
 }
 
 // ---- Hubert's cave. Four rooms; room 0 exists from the start, the others are dug.
@@ -95,11 +97,13 @@ const ZONES = [
   { id: 'frost', name: 'Frost Bay', a: 23600, b: 26000 },
   { id: 'stars', name: 'Starry Deep', a: 26000, b: 28950 },
   { id: 'trench', name: 'Midnight Trench', a: 28950, b: 31600 },
-  { id: 'city', name: 'Otterlantis', a: 31600, b: 36400 },
+  { id: 'city', name: 'Otterlantis', a: 31600, b: 35900 },
+  { id: 'pearls', name: 'Pearl Quarter', a: 35900, b: 38500 },
+  { id: 'palace', name: 'Coral Palace', a: 38500, b: 41200 },
 ];
 const zoneAt = x => (x < 0 ? { id: 'hubert', name: S.homeName } : ZONES.find(z => x >= z.a && x < z.b) || ZONES[ZONES.length - 1]);
 // Where you arrive when you drift to a place on the map
-const ARRIVE = { home: 300, reeds: 1620, lily: 3000, deep: 4900, bend: 6560, falls: 8050, grotto: 9210, blossom: 10560, garden: 12480, mill: 14570, bay: 16500, kelp: 18800, reef: 21150, frost: 23850, stars: 26300, trench: 29800, city: 31850 };
+const ARRIVE = { home: 300, reeds: 1620, lily: 3000, deep: 4900, bend: 6560, falls: 8050, grotto: 9210, blossom: 10560, garden: 12480, mill: 14570, bay: 16500, kelp: 18800, reef: 21150, frost: 23850, stars: 26300, trench: 29800, city: 31850, pearls: 36300, palace: 39180 };
 
 // ---- One-way platforms: land on top, swim up through them.
 const PADS = [3070, 3190, 3315, 3430, 3700, 3790];
@@ -125,7 +129,7 @@ const SLIDE = { x0: 6990, y0: -196, x1: 6740, y1: -40 };
 const slideSteps = [{ x: 7075, w: 90, y: -86, type: 'deck' }, { x: 6990, w: 90, y: -150, type: 'deck' }];
 const slideTop = { x: 6975, w: 70, y: -196, type: 'deck' };
 const livePlatforms = () => {
-  let p = S.perks.slide ? platforms.concat(slideSteps, slideTop) : platforms; if (damSolid()) p = p.concat(DAMTOP);
+  let p = platforms.concat(POLEPLATS, CATPLATS, S.perks.slide ? [...slideSteps, slideTop] : []); if (damSolid()) p = p.concat(DAMTOP);
   p = p.concat(MARKETDECK, ownPlats, S.garden ? GARDEN : [], iceOut() ? SHEETS.filter(q => !ownPlats.some(k => Math.abs(k.x - q.x) < (k.w + q.w) / 2) && Math.abs(q.x - ROCCO.x) > 220) : []);
   return S.perks.balloon ? p.concat(DOCK, S.flags.rainbow ? BOW : [], CLOUDS) : p;
 };
@@ -158,15 +162,15 @@ const nodes = [];
     if (g > 20) add('reed', x, g);
   }
   for (let i = 0; i < 16; i++) { const x = i < 6 ? 11300 + i * 46 : 15330 + (i - 6) * 50; add('reed', x, groundY(x)); }
-  [9170, 9350, 9520, 10090, 10220, 10340, 13080, 13720, 30700, 31780, 33130, 34560, 35300].forEach(x => add('crystal', x, groundY(x) - 6));
-  [29260, 29620, 30540, 31420, 32480, 33560, 34150, 34980, 35560].forEach(x => add('shell', x, groundY(x) - 5)); [29380, 29900, 30800, 31560, 32050, 32900, 33850, 34680].forEach(x => add('pebble', x, groundY(x) - 5));
+  [9170, 9350, 9520, 10090, 10220, 10340, 13080, 13720, 30700, 31780, 33130, 34560, 35300, 36980, 38440, 40320].forEach(x => add('crystal', x, groundY(x) - 6));
+  [29260, 29620, 30540, 31420, 32480, 33560, 34150, 34980, 35560, 36240, 37180, 38060, 38640, 39960].forEach(x => add('shell', x, groundY(x) - 5)); [29380, 29900, 30800, 31560, 32050, 32900, 33850, 34680, 36520, 37980, 39840].forEach(x => add('pebble', x, groundY(x) - 5));
   for (let i = 0; i < 12; i++) add('wood', 18900 + i * 760, 0, { home: 18900 + i * 760, sea: true });
   for (let i = 0; i < 26; i++) add('wood', 300 + i * 660 + hash(i + 80) * 300, 0, { home: 300 + i * 660 });
   [2100, 2150, 2235, 3950, 3985, 4065, 4110, 6960, 7165, 7190, 10850, 10905, 11025, 11095, 11925, 11990, 12045, 15070, 15130, 22250, 28580, 28660, 28745].forEach(x => add('flower', x, groundY(x)));
   [2125, 2272, 3962, 4092, 7135, 7212, 10880, 10938, 11102, 11922, 12050, 15108].forEach(x => add('acorn', x, groundY(x), { season: 2 }));
   PADS.forEach((x, i) => { if (i % 2 === 0) add('flower', x + 24, -6); });
   [1010, 8370, 8545].forEach(x => { const p = platforms.find(q => x > q.x - q.w / 2 && x < q.x + q.w / 2); add('flower', x, p ? p.y : groundY(x)); });
-  [4860, 5080, 5290, 5440, 5720, 5910, 6090, 12660, 12900, 13260, 13560, 13890, 19650, 20350, 21560, 22880, 26550, 26980, 27610, 30080, 31240, 32150, 33480, 34250, 35420].forEach(x => add('pearl', x, groundY(x) - 4));
+  [4860, 5080, 5290, 5440, 5720, 5910, 6090, 12660, 12900, 13260, 13560, 13890, 19650, 20350, 21560, 22880, 26550, 26980, 27610, 30080, 31240, 32150, 33480, 34250, 35420, 36330, 37250, 38240, 40260].forEach(x => add('pearl', x, groundY(x) - 4));
 })();
 const clamOpen = n => Math.max(smooth(0, 0.3, n.force || 0), smooth(0.1, 0.6, Math.sin(G.t * 0.7 + n.ph)));
 
@@ -231,6 +235,7 @@ function updateSky() {
   // The sea is bluer than the river, and frosty water is pale
   const sea = smooth(18300, 19700, G.cam.x), cold = smooth(22700, 24000, G.cam.x) * smooth(26600, 25600, G.cam.x), day = 1 - sky.night * 0.85;
   if (sea > 0) { sky.wt = mixArr(mixArr(sky.wt, '#45a5cc', sea * 0.75 * day), '#a5dbe8', cold * 0.55 * day); sky.wd = mixArr(sky.wd, '#15487a', sea * 0.7 * day); sky.hor = mixArr(sky.hor, '#e9f3f7', cold * 0.5 * day); }
+  poleSky();
 }
 
 const DAY_LENGTH = 600; // seconds
@@ -287,7 +292,7 @@ function updateWorld(dt) {
   }
   for (let i = floats.length - 1; i >= 0; i--) { floats[i].t += dt; if (floats[i].t > (floats[i].fish ? 2.8 : 1.9)) floats.splice(i, 1); }
 
-  updateBeyond(dt); updateSea(dt); updateDeep(dt); updateClouds(dt); updateDam(dt); updateSeasons(dt); updateVisits(dt); updateMarket(dt); updateGarden(dt); updateItems(dt);
+  updateBeyond(dt); updateSea(dt); updateDeep(dt); updateClouds(dt); updateDam(dt); updateSeasons(dt); updateVisits(dt); updateMarket(dt); updateGarden(dt); updateItems(dt); updatePole(dt); updateCats(dt);
   // Ambience near the falls
   if (Math.abs(8960 - G.cam.x) < 1100 && Math.random() < dt * 30) {
     part('spark', rand(8880, 9030), rand(-10, 6), rand(-90, 20), -rand(20, 130), rand(0.6, 1.3), rand(2, 6), '#ffffff');

@@ -25,10 +25,12 @@ const SPECIES = {
   clown:   { name: 'Jester Clownfish', len: 28, speed: 85, shy: 90, x: [21050, 23500], d: [60, 280], n: 12, school: 3, body: '#f08a3c', belly: '#ffd9ae', fin: '#d9622c', stripes: '#fffaf0', note: 'Knows one joke. It is about an anemone.', where: 'Coral Reef' },
   ice:     { name: 'Frost Cod', len: 52, speed: 85, shy: 130, x: [23700, 25950], d: [80, 560], n: 6, school: 2, body: '#9cc3d9', belly: '#f6fcff', fin: '#6f9fbe', spots: '#e6f5fb', note: 'Has never once been warm. Recommends it.', where: 'Frost Bay' },
   ray:     { name: 'Starlight Ray', len: 72, speed: 70, shy: 120, x: [26150, 27950], d: [260, 1150], n: 4, school: 1, ray: true, body: '#4a5596', belly: '#c9d4ff', fin: '#39427c', spots: '#ffe9a0', glow: '#a9b8ff', note: 'Wears the night sky, even by day.', where: 'Starry Deep' },
-  lantern: { name: 'Lanternfish', len: 30, speed: 80, shy: 95, x: [29500, 35500], d: [1200, 2900], n: 16, school: 4, body: '#4b5fa8', belly: '#b9d6ff', fin: '#35468a', spots: '#a8fff0', glow: '#9ff0e0', note: 'Never loses its way home. Keeps losing its keys.', where: 'Midnight Trench and Otterlantis' },
-  blob:    { name: 'Sleepy Blobfish', len: 46, speed: 24, shy: 60, x: [29900, 35500], d: [1750, 2960], n: 6, school: 1, blob: true, body: '#e6a9b8', belly: '#f6d3da', fin: '#cf8a9f', note: 'Not sad. That is just the face.', where: 'Midnight Trench and Otterlantis' },
+  lantern: { name: 'Lanternfish', len: 30, speed: 80, shy: 95, x: [29500, 40300], d: [1200, 3200], n: 26, school: 4, body: '#4b5fa8', belly: '#b9d6ff', fin: '#35468a', spots: '#a8fff0', glow: '#9ff0e0', note: 'Never loses its way home. Keeps losing its keys.', where: 'Midnight Trench and Otterlantis' },
+  blob:    { name: 'Sleepy Blobfish', len: 46, speed: 24, shy: 60, x: [29900, 40300], d: [1750, 3420], n: 10, school: 1, blob: true, body: '#e6a9b8', belly: '#f6d3da', fin: '#cf8a9f', note: 'Not sad. That is just the face.', where: 'Midnight Trench and Otterlantis' },
   gulper:  { name: 'Velvet Gulper', len: 84, speed: 70, shy: 125, x: [29700, 31500], d: [1300, 2700], n: 3, school: 1, body: '#51407c', belly: '#a58fd0', fin: '#ff9fd6', eel: true, glow: '#ff9fd6', note: 'Mostly mouth, and very good at yawning.', where: 'Midnight Trench' },
   coela:   { name: 'Grandfather Coelacanth', len: 96, speed: 62, shy: 130, x: [31800, 35400], d: [2300, 2960], n: 2, school: 1, body: '#47699c', belly: '#a9c3dd', fin: '#34507c', spots: '#dfeaf5', note: 'Remembers Otterlantis when it was still dry.', where: 'Otterlantis' },
+  ribbon:  { name: 'Ribbon Angelfish', len: 42, speed: 66, shy: 110, x: [36100, 40300], d: [2350, 3400], n: 9, school: 3, ribbon: true, body: '#f2c7dc', belly: '#fff6ee', fin: '#8f7fe0', stripes: '#c65f93', glow: '#ffd6ea', note: 'Takes one dancing lesson a day. Also gives one.', where: 'Pearl Quarter and Coral Palace' },
+  dragon:  { name: 'Pearl Seadragon', len: 40, speed: 34, shy: 85, x: [37300, 40300], d: [2500, 3420], n: 6, school: 1, horse: true, frills: true, body: '#7fb8c9', belly: '#f4ecff', fin: '#e0a2c8', glow: '#d6f2ff', note: 'Thirty-one frills. Nilo has counted.', where: 'Around the Coral Palace' },
   tench:   { name: 'Pond Tench', len: 46, speed: 48, shy: 90, x: [7910, 8860], d: [80, 430], n: 5, school: 2, need: 'dam', body: '#7c8442', belly: '#ecd08a', fin: '#545e30', scales: '#656d34', note: 'Likes it quiet. Moved in the same afternoon.', where: 'The pond behind a certain dam' },
   // One for each season
   dace:    { name: 'Primrose Dace', len: 33, speed: 88, shy: 110, x: [200, 16000], d: [30, 260], n: 9, school: 3, season: 0, body: '#e9cf6a', belly: '#fff8d8', fin: '#f0a7ba', spots: '#fff6df', note: 'Turns up with the first flowers and leaves with the last.', where: 'All along the river, in spring' },
@@ -138,8 +140,12 @@ function drawFish(c, id, size, ph, glowOk = true) {
     fillEll(c, L / 2 - 1, hy, 7 * size, 5 * size, s.body); fillEll(c, L / 2 + 2, hy - 1.6, 1.5, 1.5, '#1d1a18');
     return;
   }
+  if (s.ribbon) { // tall fins, long ribbons
+    c.save(); c.scale(size, size); c.lineCap = 'round'; for (const [d, y] of [[-1, -15], [1, 15]]) { c.strokeStyle = s.fin; c.lineWidth = 3; c.beginPath(); c.moveTo(-2, y); c.bezierCurveTo(-14, y + d * 15, -24, y + d * 9 + Math.sin(ph * 0.5) * 5, -42, y + d * 14 + Math.sin(ph * 0.5 + 1) * 7); c.stroke(); c.fillStyle = s.fin; c.beginPath(); c.moveTo(12, d * 8); c.quadraticCurveTo(-2, d * 30, -17, d * 28); c.quadraticCurveTo(-9, d * 14, -12, d * 5); c.fill(); }
+    c.save(); c.translate(-14, 0); c.rotate(Math.sin(ph) * 0.25); c.fillStyle = s.fin; c.beginPath(); c.moveTo(3, 0); c.lineTo(-13, -10); c.quadraticCurveTo(-8, 0, -13, 10); c.fill(); c.restore(); c.fillStyle = s.body; c.beginPath(); c.moveTo(21, 1); c.quadraticCurveTo(6, -19, -15, -3); c.lineTo(-15, 3); c.quadraticCurveTo(6, 19, 21, 1); c.fill(); fillEll(c, 6, 5, 9, 4, s.belly); for (const x of [-6, 4]) { c.strokeStyle = s.stripes; c.lineWidth = 3; c.beginPath(); c.moveTo(x, -7); c.quadraticCurveTo(x - 3, 0, x, 7); c.stroke(); } fillEll(c, 12.5, -1.6, 2.3, 2.5, '#231d1a'); fillEll(c, 13.2, -2.4, 0.8, 0.8, '#fff'); c.restore(); return;
+  }
   if (s.horse) { // upright, with a curly tail
-    c.save(); c.translate(0, Math.sin(ph * 0.3) * 2); c.scale(size, size); c.lineCap = 'round'; c.strokeStyle = s.body; c.lineWidth = 6; c.beginPath(); c.moveTo(-1, 6); c.quadraticCurveTo(-7, 17, 1, 19); c.arc(1, 15, 4, 1.57, -1.9, true); c.stroke(); fillEll(c, 0, 1, 8, 11, s.body); fillEll(c, 2.5, 2, 4.6, 8, s.belly);
+    c.save(); c.translate(0, Math.sin(ph * 0.3) * 2); c.scale(size, size); c.lineCap = 'round'; if (s.frills) for (const [x, y, a, l] of [[-6, -6, -2.5, 15], [-8, 3, 2.9, 18], [-4, 11, 2.3, 14], [1, 19, 1.5, 11], [0, -19, -2, 13], [7, 4, 0.5, 10]]) { const q = a + Math.sin(ph * 0.4 + x) * 0.16, ex = x + Math.cos(q) * l, ey = y + Math.sin(q) * l; line(c, x, y, ex, ey, s.fin, 2); fillEll(c, ex, ey, 5.4, 3.4, s.fin, q); fillEll(c, (x + ex) / 2, (y + ey) / 2 - 2, 3.4, 2.2, s.fin, q + 0.6); } c.strokeStyle = s.body; c.lineWidth = 6; c.beginPath(); c.moveTo(-1, 6); c.quadraticCurveTo(-7, 17, 1, 19); c.arc(1, 15, 4, 1.57, -1.9, true); c.stroke(); fillEll(c, 0, 1, 8, 11, s.body); fillEll(c, 2.5, 2, 4.6, 8, s.belly);
     c.strokeStyle = s.fin; c.lineWidth = 1.4; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-1, -4 + i * 4); c.lineTo(6.4, -3 + i * 4); c.stroke(); } c.save(); c.translate(-7, 1); c.rotate(Math.sin(ph) * 0.4); fillEll(c, -4, 0, 5.5, 4, s.fin); c.restore();
     c.strokeStyle = s.body; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -6); c.lineTo(2, -13); c.stroke(); fillEll(c, 4, -15, 6.6, 5.6, s.body); line(c, 9, -14, 16, -12, s.body, 4.6); for (const k of [-1, 2, 5]) line(c, k, -19, k - 1, -23, s.fin, 2); fillEll(c, 5.5, -16, 2, 2.2, '#231d1a'); fillEll(c, 6.2, -16.8, 0.7, 0.7, '#fff'); fillEll(c, 3, -12.6, 1.8, 1.1, 'rgba(226,100,90,.5)'); c.restore(); return;
   }
@@ -248,12 +254,12 @@ function friendPos(id) {
 }
 
 function drawFriend(c, id) {
-  const p = friendPos(id), t = G.t, face = otter.x < p.x ? -1 : 1, talk = G.talking === id ? Math.sin(t * 18) : 0;
+  const p = friendPos(id), t = G.t, face = otter.x < p.x && id !== 'rudolph' ? -1 : 1, talk = G.talking === id ? Math.sin(t * 18) : 0;
   const dozing = asleep(id), blink = dozing || Math.sin(t * 0.9 + p.x) > 0.985; if (dozing && Math.random() < 0.012) part('zzz', p.x + face * 14, p.y - ({ hector: 118, bruno: 74, pip: 40, luma: 0, nori: 12 }[id] ?? 54), 8, -20, 2.6, 12, '#fff6df');
   const eye = (x, y, r = 2) => (blink ? line(c, x - r, y, x + r, y, '#2a211c', 1.5) : (fillEll(c, x, y, r, r, '#2a211c'), fillEll(c, x + r * 0.35, y - r * 0.4, r * 0.35, r * 0.35, '#fff')));
   c.save(); c.translate(p.x, p.y); if (atParty(id) || (atFest(id) && id !== 'nori' && id !== 'luma')) c.translate(0, -Math.abs(Math.sin(t * 4 + p.x)) * 6);
   if (id !== 'wilma') c.scale(face, 1); c.lineCap = 'round';
-  if (id === 'hector') {
+  if (FRIENDS[id].pole) drawPoleFriend(c, id, t, talk, eye); else if (FRIENDS[id].cats) drawCatFriend(c, id, t, talk); else if (FRIENDS[id].x > MERX) drawMerFriend(c, id, t, talk, blink); else if (id === 'hector') {
     const b = Math.sin(t * 1.2) * 1.5;
     line(c, -3, -44, -5, 0, '#b79a63', 3); line(c, 7, -44, 9, 0, '#b79a63', 3); line(c, 9, 0, 17, 0, '#b79a63', 3); line(c, -5, 0, 4, 0, '#b79a63', 3);
     c.fillStyle = '#7d97ab'; blob(c, [[-34, -44], [-22, -66 + b], [6, -74 + b], [22, -62 + b], [14, -44 + b], [-10, -40 + b]]); c.fill();

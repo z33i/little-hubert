@@ -12,7 +12,7 @@ const otter = {
 };
 
 const breathTime = () => (S.perks.scuba ? 600 : [24, 42, 75, 120][S.perks.lungs || 0]);
-const swimSpeed = () => 250 * (G.warm > 0 ? 1.15 : 1) * (S.perks.paddle ? 1.12 : 1) * (tow.log ? 0.82 : 1);
+const swimSpeed = () => 250 * (G.warm > 0 ? 1.15 : 1) * (S.perks.paddle ? 1.12 : 1) * (S.perks.fins && otter.y > 60 ? 1.12 : 1) * (tow.log ? 0.82 : 1);
 
 function resetChain() {
   const o = otter;
@@ -52,6 +52,7 @@ function updateOtter(dt) {
 
   if (o.mode === 'nap') { o.vx = o.vy = 0; updateMouth(); return; }
   o.glide = damp(o.glide || 0, o.mode === 'air' && gliding(iy) ? 1 : 0, 9, dt);
+  if (o.mode === 'ride') { updateRide(dt); updateMouth(); return; }
   if (o.mode === 'fly') { updateFlight(dt, ix, iy, jump); updateMouth(); touchThings(); return; }
 
   if (o.mode === 'swim') {
@@ -191,7 +192,7 @@ function land(y, p) {
 
 function updateMouth() {
   const o = otter;
-  if (o.mode === 'land' || o.mode === 'nap' || o.mode === 'fly') { o.mx = o.x + o.face * 10; o.my = o.y - 40; }
+  if (o.mode === 'land' || o.mode === 'nap' || o.mode === 'fly' || o.mode === 'ride') { o.mx = o.x + o.face * 10; o.my = o.y - 40; }
   else { o.mx = o.x + Math.cos(o.angle) * 26; o.my = o.y + Math.sin(o.angle) * 26; }
 }
 function updateChain(dt, o = otter) {
@@ -213,6 +214,7 @@ function touchThings() {
   const o = otter, ox = o.mx, oy = o.my;
   const bx = o.x, by = o.mode === 'land' || o.mode === 'fly' ? o.y - 26 : o.y;
   if (o.x < 0) return;
+  touchPole(bx, by);
   for (const n of nodes) {
     if (n.t > 0 || Math.abs(n.x - bx) > 60 || (n.season !== undefined && n.season !== seasonNow())) continue;
     let ny = n.y;
@@ -221,7 +223,7 @@ function touchThings() {
     if (n.type === 'pearl' && clamOpen(n) < 0.35) continue;
     if (hypot(n.x - bx, ny - by) < 34 || hypot(n.x - ox, ny - oy) < 26) gather(n, ny);
   }
-  touchFruits(bx, by, ox, oy); touchStones(bx, by); touchParts(bx, by); touchBalloonParts(bx, by);
+  touchFruits(bx, by, ox, oy); touchStones(bx, by); touchParts(bx, by); touchMer(bx, by); touchBalloonParts(bx, by);
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i];
     if (hypot(b.x - ox, b.y - oy) < b.r + 15 || hypot(b.x - bx, b.y - by) < b.r + 14) {
@@ -284,7 +286,7 @@ function spendFish(n) { // uses the most common catch first, keeps rare ones
 const FUR = { body: '#7d553b', dark: '#5f3f2b', belly: '#dcbc92', nose: '#2c211d', paw: '#6c4731' };
 const OUTFITS = {
   none: 'Just fur', scarf: 'Red scarf', crown: 'Flower crown', straw: 'Straw hat', feather: 'Heron feather', captain: 'Party hat', blossom: 'Blossom garland', sailor: 'Sailor hat', kelp: 'Kelp wreath', goggles: 'Diving goggles', wool: 'Woolly hat', star: 'Star clip', angler: 'Little angler light', raincloud: 'Little rain cloud', helmet: 'Builder’s helmet',
-  lampion: 'Paper lantern', shades: 'Sunglasses', bowtie: 'Bow tie', pirate: 'Captain’s hat',
+  lampion: 'Paper lantern', shades: 'Sunglasses', bowtie: 'Bow tie', pirate: 'Captain’s hat', mertail: 'Merotter tail', santahat: 'Santa hat', rednose: 'Red nose',
 };
 
 function drawHead(c, t, happy) {
@@ -303,8 +305,11 @@ function drawHead(c, t, happy) {
   c.strokeStyle = 'rgba(255,246,225,.75)'; c.lineWidth = 0.8;
   for (const k of [-1, 1, 3]) { c.beginPath(); c.moveTo(9, 3 + k); c.quadraticCurveTo(4, 3.5 + k * 2, -2, 3 + k * 3.2); c.stroke(); }
 }
-const GIVER = { scarf: 'hector', feather: 'hector', crown: 'pip', straw: 'bruno', blossom: 'hazel', sailor: 'clement', kelp: 'nori', goggles: 'ollie', wool: 'percy', star: 'wilma', angler: 'greta', raincloud: 'wolke', helmet: 'bruno', shades: 'rocco', bowtie: 'rocco', pirate: 'rocco' };
+const GIVER = { scarf: 'hector', feather: 'hector', crown: 'pip', straw: 'bruno', blossom: 'hazel', sailor: 'clement', kelp: 'nori', goggles: 'ollie', wool: 'percy', star: 'wilma', angler: 'greta', raincloud: 'wolke', helmet: 'bruno', shades: 'rocco', bowtie: 'rocco', pirate: 'rocco', mertail: 'perla', santahat: 'santa', rednose: 'rudolph' };
 function drawHat(c, w = S.outfit) {
+  if (w === 'mertail' || w.startsWith('mer:')) return drawMerHat(c, w === 'mertail' ? 'tiara' : w.slice(4));
+  if (w === 'santahat' || w === 'rednose') return drawPoleHat(c, w);
+  if (w === 'catears') return drawCatEars(c);
   if (w === 'crown') {
     for (let i = 0; i < 6; i++) { const a = -2.75 + i * 0.36, x = Math.cos(a) * 12.5, y = Math.sin(a) * 11.5; fillEll(c, x, y, 3.4, 3.4, ['#f4c5cf', '#fff3d6', '#f2b84b'][i % 3]); fillEll(c, x, y, 1.2, 1.2, '#c9664f'); }
   } else if (w === 'straw') {
@@ -346,11 +351,11 @@ function drawHat(c, w = S.outfit) {
 
 function drawOtter(c, o = otter) {
   const t = G.t;
-  if (o.mode === 'land' || o.mode === 'fly' || (o.mode === 'air' && o.glide > 0.5)) return drawUpright(c, o, t);
+  if (o.mode === 'land' || o.mode === 'fly' || o.mode === 'ride' || (o.mode === 'air' && o.glide > 0.5)) return drawUpright(c, o, t);
   if (o.mode === 'nap') return drawNap(c, o, t);
   if (o.floating > 0.02) return drawFloat(c, o, t);
   const ch = o.chain, W = [10, 12.5, 13.5, 14, 14, 13, 11, 7, 5, 2.4];
-  const flip = Math.cos(o.angle) < 0 ? -1 : 1;
+  const flip = Math.cos(o.angle) < 0 ? -1 : 1, mer = o.mer || (o === otter && S.outfit === 'mertail' ? HUBTAIL : null);
   const nrm = ch.map((p, i) => { const a = ch[Math.max(0, i - 1)], b = ch[Math.min(ch.length - 1, i + 1)], dx = a.x - b.x, dy = a.y - b.y, l = hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
   const at = (i, k) => [ch[i].x + nrm[i][0] * W[i] * k * flip, ch[i].y + nrm[i][1] * W[i] * k * flip];
   // Paws (behind)
@@ -359,7 +364,7 @@ function drawOtter(c, o = otter) {
     const [x, y] = at(i, k), a = Math.atan2(nrm[i][1] * flip, nrm[i][0] * flip) + sw * flip;
     c.save(); c.translate(x, y); c.rotate(a); fillEll(c, len * 0.45, 0, len * 0.62, 4.4, col); c.restore();
   };
-  paw(2, 0.5, 0.9 + pad * 0.5, 15, FUR.dark); paw(6, 0.4, 1.1 - pad * 0.5, 17, FUR.dark);
+  paw(2, 0.5, 0.9 + pad * 0.5, 15, FUR.dark); if (!mer) paw(6, 0.4, 1.1 - pad * 0.5, 17, FUR.dark);
   drawTank(c, ch, nrm, flip);
   const L = [], R = [];
   for (let i = 0; i < ch.length; i++) { L.push(at(i, -1)); R.push(at(i, 1)); }
@@ -368,7 +373,7 @@ function drawOtter(c, o = otter) {
   const B1 = [], B2 = []; for (let i = 0; i < 7; i++) { B1.push(at(i, 0.25)); B2.push(at(i, 0.86)); }
   c.fillStyle = FUR.belly; blob(c, B1.concat(B2.reverse())); c.fill();
   drawStraps(c, at);
-  paw(2, 0.6, 0.7 - pad * 0.6, 15, FUR.paw); paw(6, 0.6, 0.9 + pad * 0.6, 17, FUR.paw);
+  paw(2, 0.6, 0.7 - pad * 0.6, 15, FUR.paw); if (mer) drawSwimTail(c, at, ch, flip, mer, o); else paw(6, 0.6, 0.9 + pad * 0.6, 17, FUR.paw);
   if (S.outfit === 'scarf') {
     const a = at(1, -1.05), b = at(1, 1.05); line(c, a[0], a[1], b[0], b[1], '#c9503f', 8);
     c.strokeStyle = '#c9503f'; c.lineWidth = 7; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(ch[3].x + nrm[3][0] * -22 * flip, ch[3].y + nrm[3][1] * -22 * flip + Math.sin(t * 8) * 4, ch[4].x + nrm[4][0] * -24 * flip, ch[4].y + nrm[4][1] * -24 * flip + Math.sin(t * 8 + 1) * 6); c.stroke();
@@ -384,7 +389,8 @@ function drawUpright(c, o, t) {
   const bob = moving ? Math.abs(Math.cos(ph)) * 3 : breath;
   c.save(); c.translate(o.x, o.y + o.hop); c.scale(o.face * (1 + o.squash * 0.5), 1 - o.squash * 0.6); c.lineCap = 'round';
   // Tail
-  c.fillStyle = FUR.dark; const tw = Math.sin(t * 2.2 + ph) * 4;
+  const mer = o === otter && S.outfit === 'mertail'; c.fillStyle = mer ? HUBTAIL.tail : FUR.dark; const tw = Math.sin(t * 2.2 + ph) * 4;
+  if (mer) { c.save(); c.translate(-38, -8 + tw * 0.8); c.rotate(Math.PI + 0.25 + tw * 0.03); drawFluke(c, HUBTAIL, 0.62, tw / 4); c.restore(); c.fillStyle = HUBTAIL.tail; }
   blob(c, [[-6, -22], [-18, -14], [-32, -6 + tw * 0.5], [-46, -9 + tw], [-34, -1 + tw * 0.4], [-14, -3], [-2, -8]]); c.fill();
   // Feet
   const step = k => { const s = moving ? Math.sin(ph + k) : 0; return [s * 8, moving ? -Math.max(0, Math.cos(ph + k)) * 7 : 0]; };
@@ -399,6 +405,7 @@ function drawUpright(c, o, t) {
   // Body
   c.fillStyle = FUR.body; blob(c, [[-14, -8], [-16, -22], [-11, -40], [-5, -50], [6, -50], [11, -40], [15, -22], [13, -7], [0, -3]]); c.fill();
   c.fillStyle = FUR.belly; blob(c, [[-3, -8], [-2, -24], [1, -42], [8, -44], [11, -34], [13, -20], [11, -8]]); c.fill();
+  if (mer) { c.fillStyle = HUBTAIL.tail; blob(c, [[-16, -23], [-17, -10], [-9, -3], [6, -3], [14, -9], [15, -22], [0, -18]]); c.fill(); for (let i = 0; i < 5; i++) fillEll(c, -14 + i * 7, -22 + Math.sin(i / 4 * Math.PI) * 3, 4.6, 4.6, i % 2 ? HUBTAIL.scale : HUBTAIL.fin); }
   arm(juggling ? 3 : -4, -39, juggling ? -1.3 - up : 0.25 + sway * 0.6 - wave, FUR.paw);
   if (S.outfit === 'scarf') { line(c, -7, -47, 10, -46, '#c9503f', 8); c.strokeStyle = '#b54434'; c.lineWidth = 7; c.beginPath(); c.moveTo(-5, -45); c.quadraticCurveTo(-16, -40, -15 + Math.sin(t * 3) * 2, -28); c.stroke(); }
   c.save(); c.translate(3, -58 + (moving ? 0 : breath * 0.5)); c.rotate(juggling ? -0.16 - up * 0.7 : squirt.on ? -clamp(-Math.sin(squirt.aim), -0.4, 1) * 0.6 : moving ? sway * 0.05 : Math.sin(t * 0.7) * 0.05); drawHead(c, t, happy); drawHat(c); c.restore();
@@ -409,10 +416,12 @@ function drawUpright(c, o, t) {
 function drawFloat(c, o, t) {
   const k = smooth(0, 1, o.floating), bob = Math.sin(t * 1.4) * 2;
   c.save(); c.translate(o.x, surfaceY(o.x) + lerp(7, 3, k) + bob); c.scale(-o.face, 1); c.rotate(Math.sin(t * 0.9) * 0.04);
-  c.fillStyle = FUR.dark; blob(c, [[-30, -2], [-44, 4], [-62, 5 + Math.sin(t * 1.6) * 3], [-76, 2 + Math.sin(t * 1.6) * 5], [-58, -1], [-40, -7]]); c.fill();
+  const mer = o === otter && S.outfit === 'mertail', fl = Math.sin(t * 1.6);
+  if (mer) { c.save(); c.translate(-70, 1 + fl * 5); c.rotate(Math.PI - fl * 0.12); drawFluke(c, HUBTAIL, 0.8, fl); c.restore(); }
+  c.fillStyle = mer ? HUBTAIL.tail : FUR.dark; blob(c, [[-30, -2], [-44, 4], [-62, 5 + fl * 3], [-76, 2 + fl * 5], [-58, -1], [-40, -7]]); c.fill();
   c.fillStyle = FUR.body; blob(c, [[-36, 2], [-22, 11], [4, 12], [26, 8], [32, -2], [20, -12], [-4, -14 * k - 2], [-26, -11]]); c.fill();
   c.fillStyle = FUR.belly; blob(c, [[-28, -5], [-10, 1], [12, 2], [26, -3], [18, -11], [-4, -13 * k - 2], [-24, -10]]); c.fill();
-  fillEll(c, -32, -11 + Math.sin(t * 2) * 1.5, 5, 8, FUR.paw, 0.2); fillEll(c, -23, -13 + Math.sin(t * 2 + 1) * 1.5, 5, 8, FUR.paw, 0.1);
+  if (mer) { c.fillStyle = HUBTAIL.tail; blob(c, [[-62, 1 + fl * 2], [-36, -11], [-18, -12], [-14, 0], [-18, 11], [-38, 9], [-62, 7 + fl * 2]]); c.fill(); for (let i = 0; i < 4; i++) fillEll(c, -16, -10 + i * 6.4, 4.4, 4.4, i % 2 ? HUBTAIL.scale : HUBTAIL.fin); } else { fillEll(c, -32, -11 + Math.sin(t * 2) * 1.5, 5, 8, FUR.paw, 0.2); fillEll(c, -23, -13 + Math.sin(t * 2 + 1) * 1.5, 5, 8, FUR.paw, 0.1); }
   // A favourite pebble resting on the belly
   const toss = Math.max(0, Math.sin(t * 1.9)) * 13 * k;
   if (!play.on) drawStone(c, S.stone, 5, -20 - toss, 0.8, toss * 0.1);

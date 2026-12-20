@@ -356,6 +356,7 @@ const icon = {
   heart(c, x, y, s, col = '#d9685b') { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + 12 * s); c.bezierCurveTo(x - 20 * s, y - 2 * s, x - 11 * s, y - 16 * s, x, y - 6 * s); c.bezierCurveTo(x + 11 * s, y - 16 * s, x + 20 * s, y - 2 * s, x, y + 12 * s); c.fill(); },
   hubert(c, x, y, s) { this.home(c, x, y, s); },
   home(c, x, y, s) { c.fillStyle = '#8a6040'; c.beginPath(); c.moveTo(x - 15 * s, y + 12 * s); c.lineTo(x - 15 * s, y); c.arc(x, y, 15 * s, Math.PI, 0); c.lineTo(x + 15 * s, y + 12 * s); c.closePath(); c.fill(); c.fillStyle = '#ffd98a'; c.beginPath(); c.moveTo(x - 8 * s, y + 12 * s); c.lineTo(x - 8 * s, y + 2 * s); c.arc(x, y + 2 * s, 8 * s, Math.PI, 0); c.lineTo(x + 8 * s, y + 12 * s); c.fill(); fillEll(c, x, y - 13 * s, 12 * s, 4 * s, '#7fa650'); },
+  chicken(c, x, y, s) { drawDrumstick(c, x - s, y + 3 * s, 1.15 * s); },
   cherry(c, x, y, s) { c.lineCap = 'round'; line(c, x + 2 * s, y - 13 * s, x - 6 * s, y + 3 * s, '#6f8a45', 2 * s); line(c, x + 2 * s, y - 13 * s, x + 7 * s, y + 4 * s, '#6f8a45', 2 * s); fillEll(c, x - 6.5 * s, y + 6 * s, 7 * s, 7 * s, '#cf3f4c'); fillEll(c, x + 7.5 * s, y + 7.5 * s, 7 * s, 7 * s, '#b93042'); fillEll(c, x - 9 * s, y + 3.6 * s, 2 * s, 2 * s, '#ffd0cf'); fillEll(c, x + 8 * s, y - 12 * s, 6 * s, 3 * s, '#86ad5c', 0.3); },
   crystal(c, x, y, s) { for (const [dx, h, w, r, col] of [[-7, 17, 4.5, -0.35, '#8f7fe0'], [7, 18, 4.5, 0.35, '#74b3e0'], [0, 25, 6, 0, '#b3a0f5']]) { c.save(); c.translate(x + dx * s, y + 12 * s); c.rotate(r); c.fillStyle = col; c.beginPath(); c.moveTo(-w * s, 0); c.lineTo(-w * s, -h * 0.7 * s); c.lineTo(0, -h * s); c.lineTo(w * s, -h * 0.7 * s); c.lineTo(w * s, 0); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-w * 0.6 * s, -h * 0.66 * s, w * 0.5 * s, h * 0.6 * s); c.restore(); } },
   seed(c, x, y, s) { for (const [dx, dy, a] of [[-6, 5, -0.5], [6, 6, 0.5], [0, -5, 0.1]]) { fillEll(c, x + dx * s, y + dy * s, 5 * s, 7.4 * s, '#8a5f3f', a); fillEll(c, x + (dx - 1.4) * s, y + (dy - 1.6) * s, 1.7 * s, 3.2 * s, '#d9b283', a); } },
@@ -375,7 +376,7 @@ function drawLight(c) {
     l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'source-over'; l.globalAlpha = 1; l.clearRect(0, 0, lightCv.width, lightCv.height);
     l.setTransform(k, 0, 0, k, -L * k, -T * k);
     l.fillStyle = ins > 0.5 ? `rgba(30,16,16,${amb})` : `rgba(10,16,46,${amb})`; l.fillRect(L, T, w, h);
-    if (deepest > 480 && ins < 0.5) { const g = l.createLinearGradient(0, 420, 0, 1080); g.addColorStop(0, 'rgba(4,10,30,0)'); g.addColorStop(1, `rgba(4,10,30,${0.86 - 0.4 * cityLit() * smooth(31400, 32200, G.cam.x) * smooth(1800, 2200, G.cam.y)})`); l.fillStyle = g; l.fillRect(L, 420, w, Math.max(0, deepest - 420)); }
+    if (deepest > 480 && ins < 0.5) { const g = l.createLinearGradient(0, 420, 0, 1080); g.addColorStop(0, 'rgba(4,10,30,0)'); g.addColorStop(1, `rgba(4,10,30,${0.86 - 0.4 * cityGlow(G.cam.x) * smooth(31400, 32200, G.cam.x) * smooth(1800, 2200, G.cam.y) - 0.1 * merHere()})`); l.fillStyle = g; l.fillRect(L, 420, w, Math.max(0, deepest - 420)); }
     if (grot > 0.05) { for (const q of crystals) lights.push([q.x, q.y + 8, 130 + clamp(q.lit / 4, 0, 1) * 120, 0.75 * grot, ['#b3a2ff', '#a2b8ff', '#9fdcff', '#c9a8ff', '#f0aef2'][q.i], (0.2 + clamp(q.lit / 4, 0, 1) * 0.4) * grot]); lights.push([friendPos('luma').x, -150, 190, 0.7 * grot, '#ffe0c0', 0.08 * grot], [9075, 0, 260, 0.9 * grot, '#d8f4ff', 0.18 * (1 - sky.night) * grot], [10395, 0, 260, 0.9 * grot, '#fff0d0', 0.2 * (1 - sky.night) * grot]); }
     if (R0 > 12500 && L < 14400) for (const x of LAMPS) lights.push([x, groundY(x) - 70, 150, 0.85, '#a8f0dc', 0.34]);
     if (S.flags.lighthouse) lights.push([LAMP.x, LAMP.y + 6, 210, 0.9, '#ffe9a8', 0.5 * sky.night]);
@@ -386,7 +387,7 @@ function drawLight(c) {
     if (G.moon && ins < 0.5 && grot < 0.5) lights.push([G.moon[0], G.moon[1], 120, 0.95, '#cfd8ff', 0]);
     const o = (isBuilt('lantern') ? 330 : 175) + dressed() * 130;
     festLights(lights, L, R0); itemLights(lights, L, R0); if (ROCCO.x > L - 200 && ROCCO.x < R0 + 200 && ins < 0.5) lights.push([ROCCO.x + 64, -62, 170, 0.85, '#ffd98a', 0.34 * sky.night]);
-    deepLights(lights, L, R0, T, deepest); skyLights(lights, T); if (S.flags.dam && L < 7900 && R0 > 7600) lights.push([DAM.x + 48, DAM.top - 23, 120, 0.8, '#ffd98a', 0.32 * sky.night]); if (dressed() > 0) lights.push([otter.mx + Math.cos(otter.angle) * 190, otter.my + Math.sin(otter.angle) * 190, 250, 0.7 * dressed(), '#fff3c8', 0.1 * smooth(500, 1000, otter.y)]);
+    deepLights(lights, L, R0, T, deepest); skyLights(lights, T); poleLights(lights, L, R0); catLights(lights, L, R0); if (S.flags.dam && L < 7900 && R0 > 7600) lights.push([DAM.x + 48, DAM.top - 23, 120, 0.8, '#ffd98a', 0.32 * sky.night]); if (dressed() > 0) lights.push([otter.mx + Math.cos(otter.angle) * 190, otter.my + Math.sin(otter.angle) * 190, 250, 0.7 * dressed(), '#fff3c8', 0.1 * smooth(500, 1000, otter.y)]);
     if (S.outfit === 'angler') lights.push([otter.mx, otter.my - 20, 300, 0.85, '#ffe9a8', 0.22 * Math.max(sky.night, smooth(400, 900, otter.y))]);
     lights.push([otter.mx, otter.my, o, 0.9, '#ffe9b0', isBuilt('lantern') ? 0.08 : 0]);
     if (ins > 0.1) { lights.push([-250, 60, 230, 0.7, '#bff0e0', 0.1]); for (const b of BUILDS) if (b.light && isBuilt(b.id) && !(b.id === 'hearth' && G.doused > 0)) { const [bx, by, r, col, a] = b.light, f = b.id === 'hearth' ? 1 + Math.sin(G.t * 11) * 0.03 + Math.sin(G.t * 7) * 0.03 : 1; lights.push([b.x + bx, HUBERT.floor + by, r * f, 0.95, col, a * 0.55]); } }
@@ -407,7 +408,7 @@ function drawOverhead(c) {
   for (const id in FRIENDS) {
     if (id === 'juni' && !juniHere()) continue; const p = friendPos(id); if (Math.abs(p.x - G.cam.x) > G.view.w / 2 + 60 || G.party || G.talking || (id === 'luma' && G.grot < 0.5)) continue;
     const tr = trackOf(id), q = questOf(tr), ready = questReady(tr); if (!q || (S.active[tr] && !ready)) continue;
-    const top = { hector: 150, pip: 66, mabel: 94, tobias: 82, bruno: 110, luma: 62, hazel: 70, millie: 96, clement: 92, nori: 70, ollie: 108, percy: 106, wilma: 150, greta: 116, wolke: 96, edda: 124, juni: juni.mode === 'land' ? 92 : 52 }[id], y = p.y - top + Math.sin(G.t * 2.6) * 4, x = p.x + (id === 'tobias' ? 20 : 0);
+    const top = { hector: 150, pip: 66, mabel: 94, tobias: 82, bruno: 110, luma: 62, hazel: 70, millie: 96, clement: 92, nori: 70, ollie: 108, percy: 106, wilma: 150, greta: 116, wolke: 96, edda: 124, juni: juni.mode === 'land' ? 92 : 52 }[id] ?? FRIENDS[id].top, y = p.y - top + Math.sin(G.t * 2.6) * 4, x = p.x + (id === 'tobias' ? 20 : 0);
     c.fillStyle = '#fff6df'; c.beginPath(); c.moveTo(x - 6, y + 10); c.lineTo(x, y + 23); c.lineTo(x + 7, y + 10); c.fill(); rrect(c, x - 18, y - 18, 36, 31, 13); c.fill();
     if (ready) icon.heart(c, x, y - 1, 0.62); else { c.fillStyle = '#4a3327'; for (let i = -1; i < 2; i++) fillEll(c, x + i * 8, y - 2 + Math.sin(G.t * 5 + i) * 1.6, 2.7, 2.7, '#4a3327'); }
   }
@@ -457,15 +458,15 @@ function render() {
   for (const f of fruits) if (f.state === 'hang' && f.x > L - 20 && f.x < R + 20) drawFruit(c, f);
   drawGround(c, L, R, B); drawFrost(c, L, R);
   // A veil of water over everything behind the animals
-  if (B > 0) { const g = c.createLinearGradient(0, 0, 0, 1100); g.addColorStop(0, css(sky.wt, 0)); g.addColorStop(0.12, css(sky.wt, 0.18)); g.addColorStop(1, css(sky.wd, 0.5)); c.fillStyle = g; c.fillRect(Math.max(0, L), 0, w + 20, B); }
-  { const k = deepTint(); if (k > 0) { c.fillStyle = css('#2a1c5e', 0.42 * k * (1 - cityLit() * 0.75)); c.fillRect(L, T, w, h); } }
+  if (B > 0) { const g = c.createLinearGradient(0, 0, 0, 1100); g.addColorStop(0, css(sky.wt, 0)); g.addColorStop(0.12, css(sky.wt, 0.18)); g.addColorStop(1, css(sky.wd, 0.5 - 0.34 * merHere())); c.fillStyle = g; c.fillRect(Math.max(0, L), 0, w + 20, B); }
+  { const k = deepTint(); if (k > 0) { c.fillStyle = css('#2a1c5e', 0.42 * k * (1 - cityGlow(G.cam.x) * 0.75)); c.fillRect(L, T, w, h); } }
   drawDeep(c, L, R); drawPartSpots(c, L, R); drawPlaced(c, L, R, 'bed');
   for (const p of livePlatforms()) if (p.type !== 'rock' && p.type !== 'pillar' && p.x > L - 160 && p.x < R + 160) drawPlatform(c, p);
   drawSeasonThings(c, L, R); drawPlaced(c, L, R, 'land'); drawPlaced(c, L, R, 'float'); drawGardenRaft(c, L, R); drawMarket(c, L, R); drawFestival(c, L, R);
   if (S.perks.slide && R > 6700 && L < 7050) drawSlide(c);
   for (const n of nodes) if (n.x > L - 40 && n.x < R + 40) drawNode(c, n);
   for (const b of iceBlocks) if (b.x > L - 40 && b.x < R + 40) drawIceBlock(c, b);
-  drawStoneSpots(c, L, R);
+  drawStoneSpots(c, L, R); drawGifts(c, L, R);
   for (const b of buds) if (b.x > L - 40 && b.x < R + 40) drawBud(c, b);
   for (const f of fruits) if (f.state !== 'hang' && f.x > L - 20 && f.x < R + 20) drawFruit(c, f);
   for (const id in FRIENDS) if (!atParty(id) && id !== 'juni' && !isGuest(id)) if (Math.abs(friendPos(id).x - G.cam.x) < w / 2 + (id === 'wilma' ? 360 : 120)) drawFriend(c, id);
@@ -481,7 +482,7 @@ function render() {
   const behind = otter.x < -60;
   drawJuni(c, true); if (behind) drawOtter(c);
   drawCliff(c, L, T);
-  if (!behind) drawOtterAndBalloon(c); drawBottle(c, L, R); drawPlacingLine(c);
+  if (!behind) drawOtterAndBalloon(c); else drawSleighAndOtter(c, () => {}); drawBottle(c, L, R); drawPlacingLine(c);
   if (R > 26000) for (const j of jellies) if (j.x > L - 60 && j.x < R + 60) drawJelly(c, j);
   drawJets(c); drawPlay(c); drawKelp(c, L, R, true);
 

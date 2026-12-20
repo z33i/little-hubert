@@ -38,7 +38,7 @@ function snap() {
   c.getContext('2d').drawImage(cv, (G.sw / 2 + photo.x - w / 2) * d, (G.sh / 2 + photo.y - h / 2) * d, w * d, h * d, 0, 0, 416, 260);
   const q = inFrame(), when = S.time < 0.24 || S.time > 0.82 ? 'night' : S.time < 0.36 ? 'morning' : S.time > 0.7 ? 'evening' : 'day', p = { n: (S.photoN = (S.photoN || 0) + 1), src: c.toDataURL('image/jpeg', 0.82), title: photoTitle(q), note: `${hereZone().name}, ${SEASONS[seasonNow()].name.toLowerCase()} ${when}, day ${S.day}`, day: S.day };
   S.photos.unshift(p); while (S.photos.length > MAX_PHOTOS) { const i = S.photos.map(k => S.hung.includes(k.n)).lastIndexOf(false); S.photos.splice(i < 0 ? S.photos.length - 1 : i, 1); }
-  sound.hiss(0.06, 5200, 0.4); sound.hiss(0.08, 3000, 0.3, 0.09); stopPhoto(); bus.emit('photo', { friends: q.friends, fish: q.fish, fest: q.fest, night: sky.night > 0.5 }); saveGame();
+  sound.hiss(0.06, 5200, 0.4); sound.hiss(0.08, 3000, 0.3, 0.09); stopPhoto(); bus.emit('photo', { friends: q.friends, fish: q.fish, fest: q.fest, night: sky.night > 0.5, above: G.inside < 0.5 && otter.y < 40 }); saveGame();
   const e = $('#polaroid'); e.innerHTML = `<img alt="" src="${p.src}"><b>${p.title}</b><small>${p.note}</small>`; e.hidden = false; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(photo.t); photo.t = setTimeout(() => { e.hidden = true; }, 3600);
 }
 const photoOf = n => S.photos.find(p => p.n === n);

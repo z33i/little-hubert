@@ -73,6 +73,8 @@ img.ic { width: 24px; height: 24px; display: block; flex: none; }
 #tools { position: absolute; right: 10px; bottom: 10px; display: grid; grid-template-columns: repeat(3, auto); gap: 0; }
 #tools button { border-radius: 14px; padding: 5px 9px; display: flex; gap: 6px; align-items: center; font-size: 14px; }
 #tools button:hover { background: rgba(22, 38, 48, .4); }
+#endparty { position: absolute; right: 18px; bottom: 92px; display: flex; align-items: center; gap: 9px; color: var(--cream); background: rgba(22, 38, 48, .46); border-radius: 16px; padding: 8px 15px 8px 10px; text-shadow: 0 1px 3px rgba(20, 32, 40, .75); }
+#endparty:hover { background: rgba(22, 38, 48, .66); }
 #prompt:hover { background: rgba(22, 38, 48, .66); }
 
 #talk { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); width: min(620px, 88vw); min-height: 108px; background: var(--paper); border-radius: 24px; padding: 20px 60px 20px 26px; cursor: pointer; animation: drop .25s; }

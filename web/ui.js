@@ -18,7 +18,7 @@ const fishPic = (id, known) => pic(`f-${id}-${known}`, 150, 62, c => {
 const stonePic = id => pic('s-' + id, 44, 44, c => drawStone(c, id, 22, 22, 2));
 const wearPic = id => pic('w-' + id, 64, 64, c => { c.translate(28, 44); c.scale(1.2, 1.2); const on = squirt.on; squirt.on = false; drawHead(c, 0.5, false); if (id === 'scarf') { line(c, -9, 11.5, 8, 12.5, '#c9503f', 6); line(c, -7, 12, -11, 18, '#b54434', 5); } drawHat(c, id); squirt.on = on; });
 const giverOf = id => (id === 'none' ? 'and nothing else' : id === 'captain' ? 'from the housewarming' : id === 'lampion' ? 'from the river festival' : `from ${FRIENDS[GIVER[id]].name}`);
-const PERKS = { quiet: ['hector', 'Quiet paws: fish notice you later'], hop: ['pip', 'Frog legs: you leap higher'], slide: ['bruno', 'The slide at Beaver Bend'], paddle: ['bruno', 'Beaver tail: you swim faster'], balloon: ['bruno', 'Hot air balloon: it waits at the dock on Beaver Bend'], glide: ['wolke', 'Dandelion umbrella: hold ↑ while you fall'], cheeks: ['hazel', 'Big cheeks: you squirt further'], steady: ['nori', 'Soft paws: more time to catch your stone'], scuba: ['ollie', 'Diving gear: ten minutes under water'] };
+const PERKS = { fins: ['perla', 'Merotter strokes: you swim faster under water'], quiet: ['hector', 'Quiet paws: fish notice you later'], hop: ['pip', 'Frog legs: you leap higher'], slide: ['bruno', 'The slide at Beaver Bend'], paddle: ['bruno', 'Beaver tail: you swim faster'], balloon: ['bruno', 'Hot air balloon: it waits at the dock on Beaver Bend'], glide: ['wolke', 'Dandelion umbrella: hold ↑ while you fall'], cheeks: ['hazel', 'Big cheeks: you squirt further'], steady: ['nori', 'Soft paws: more time to catch your stone'], scuba: ['ollie', 'Diving gear: ten minutes under water'] };
 const BOX = { bed: [0, -18, 130], hearth: [0, -70, 190], shelf: [0, -155, 90], rug: [0, 0, 140], lantern: [0, -190, 170], painting: [0, -145, 74], chair: [0, -42, 104], lights: [10, -220, 240], window: [0, -150, 108], bath: [0, -24, 136], chimes: [0, -222, 96], bowl: [0, -50, 116], musicbox: [0, -44, 100], skylight: [0, -222, 130], garden: [0, -40, 126], dig1: [0, -44, 110], dig2: [0, -44, 110], dig3: [0, -44, 110], crystals: [0, -198, 106], fountain: [0, -48, 130], cherrytree: [0, -88, 186], oven: [0, -68, 150], pictures: [0, -168, 156], tank: [0, -46, 108], nest: [0, -14, 98], globe: [0, -42, 92], clock: [0, -80, 168], scope: [0, -50, 100] };
 const buildPic = b => pic('b-' + b.id, 76, 76, c => { const [x, y, sz] = BOX[b.id], k = 76 / sz; c.scale(k, k); c.translate(sz / 2 - x, sz / 2 - y); b.draw(c, 1, 0, true); });
 
@@ -43,7 +43,7 @@ const UI = {
   // ---- Conversation
   talk(id, lines, after) {
     this.talkState = { id, lines, i: 0, after }; G.locked = true; G.talking = id;
-    $('#talk .who').textContent = `${FRIENDS[id].name} the ${FRIENDS[id].kind.toLowerCase()}`; $('#talk').hidden = false; this.sayLine();
+    $('#talk .who').textContent = FRIENDS[id].kind === FRIENDS[id].name ? FRIENDS[id].name : `${FRIENDS[id].name} the ${FRIENDS[id].kind.toLowerCase()}`; $('#talk').hidden = false; this.sayLine();
   },
   sayLine() {
     const s = this.talkState; s.shown = 0; $('#talk .line').textContent = ''; sound.play('talk', FRIENDS[s.id].pitch);
@@ -92,7 +92,8 @@ const UI = {
         <label>Music<input type="range" min="0" max="1" step="0.05" value="${S.opt.music}" data-opt="music"></label>
         <label>Sounds<input type="range" min="0" max="1" step="0.05" value="${S.opt.sfx}" data-opt="sfx"></label>
         <label>Come up for air<input type="checkbox" ${S.opt.breath ? 'checked' : ''} data-opt="breath"></label>
-        <h3>How to play</h3><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span>Swim and walk. Holding the mouse button works too.</span><span><kbd>Space</kbd></span><span>Pounce under water, leap at the surface, jump on land</span><span><kbd>F</kbd></span><span>Squirt water, aim with the arrows. Or hold the right mouse button.</span><span><kbd>R</kbd></span><span>Play with your favourite stone. Press again just before it lands.</span><span><kbd>C</kbd></span><span>Put on the next present</span><span><kbd>T</kbd></span><span>Workshop: make things and place them in the river</span><span><kbd>X</kbd></span><span>Take something you placed back</span><span><kbd>P</kbd></span><span>Take a picture</span><span><kbd>E</kbd></span><span>Talk, build, use things</span><span><kbd>B</kbd><kbd>J</kbd></span><span>Build list and journal</span><span><kbd>H</kbd></span><span>Follow the current straight home</span><span>Map</span><span>Click a place you know to drift there</span><span><kbd>M</kbd></span><span>Sound on or off</span></div>
+        <label>Save power (30 pictures a second)<input type="checkbox" ${S.opt.saver ? 'checked' : ''} data-opt="saver"></label>
+        <h3>How to play</h3><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span>Swim and walk. Holding the mouse button works too.</span><span><kbd>Space</kbd></span><span>Pounce under water, leap at the surface, jump on land</span><span><kbd>F</kbd></span><span>Squirt water, aim with the arrows. Or hold the right mouse button.</span><span><kbd>R</kbd></span><span>Play with your favourite stone. Press again just before it lands.</span><span><kbd>C</kbd></span><span>Put on the next present</span><span><kbd>T</kbd></span><span>Workshop: make things and place them in the river</span><span><kbd>X</kbd></span><span>Take something you placed back</span><span><kbd>P</kbd></span><span>Take a picture</span><span><kbd>G</kbd></span><span>End a party at home</span><span><kbd>E</kbd></span><span>Talk, build, use things</span><span><kbd>B</kbd><kbd>J</kbd></span><span>Build list and journal</span><span><kbd>H</kbd></span><span>Follow the current straight home</span><span>Map</span><span>Click a place you know to drift there</span><span><kbd>M</kbd></span><span>Sound on or off</span></div>
         <h3>Your river</h3><p>The game saves by itself.</p><div class="chips" style="margin-top:10px"><button data-reset>${this.sure ? 'Really delete this river and start over?' : 'Start a new river'}</button></div>`;
     }
   },
@@ -114,11 +115,12 @@ const UI = {
       this.promptKey = key; const p = $('#prompt'); p.hidden = !n;
       if (n) p.innerHTML = `<kbd>${n.kbd || 'E'}</kbd><span>${n.label}</span>${n.cost ? costHtml(n.cost) : ''}`;
     }
-    let h = ''; if (S.hint < HINTS.length) { const k = HINTS[S.hint]; if (k.done()) S.hint++; else if (!k.when || k.when()) h = k.text; }
+    let h = ''; if (S.hint < HINTS.length) { const k = HINTS[S.hint]; if (k.done()) S.hint++; else if ((!k.when || k.when()) && !atPole()) h = k.text; }
     const now = performance.now(), gone = Math.min(0.1, (now - (this.hintAt || now)) / 1000); this.hintAt = now; S.seen = S.seen || {};
     if (!h && !this.open) for (const k of MORE_HINTS) { if ((S.seen[k.id] || 0) > 22 || k.done() || (k.when && !k.when())) continue; h = k.text; if (!G.locked && !this.talkState) S.seen[k.id] = (S.seen[k.id] || 0) + gone; break; }
     if (this.talkState || G.locked || !$('#wear').hidden) h = '';
     if (h !== this.hintKey) { this.hintKey = h; const e = $('#hint'); e.style.opacity = h ? 1 : 0; if (h) e.textContent = h; }
+    $('#endparty').hidden = !G.party || G.locked || !!this.talkState;
     $('#strip').style.visibility = $('#tools').style.visibility = this.talkState ? 'hidden' : '';
     $('#hud').classList.toggle('bright', otter.y < -1100 && sky.night < 0.5);
     this.drawMap();
@@ -132,8 +134,8 @@ const UI = {
     const w = $('#wear'); w.hidden = false; w.innerHTML = `<div>${S.outfits.map(o => `<button data-put="${o}" aria-pressed="${S.outfit === o}" title="${OUTFITS[o]}"><img alt="" src="${wearPic(o)}"></button>`).join('')}</div><p><b>${OUTFITS[S.outfit]}</b> ${giverOf(S.outfit)}</p>`;
     clearTimeout(this.wearT); this.wearT = setTimeout(() => { w.hidden = true; }, ms);
   },
-  mapAt: 0, mapY: 99, cloudX: 0,
-  mapZone(px) { const W = $('#map').clientWidth; if (S.zones.clouds && this.mapY < 14 && Math.abs(px - this.cloudX) < 16) return CLOUDZ; return px < 25 ? { id: 'hubert' } : zoneAt(clamp((px - 26) / (W - 48), 0, 0.9999) * G.mapEnd); },
+  mapAt: 0, mapY: 99, cloudX: 0, poleX: 56, catX: 0,
+  mapZone(px) { const W = $('#map').clientWidth; if (S.zones.clouds && this.mapY < 14 && Math.abs(px - this.cloudX) < 16) return CLOUDZ; if (S.zones.pole && this.mapY < 14 && Math.abs(px - this.poleX) < 16) return POLEZ; if (S.zones.cats && this.mapY < 14 && Math.abs(px - this.catX) < 16) return CATZ; return px < 25 ? { id: 'hubert' } : zoneAt(clamp((px - 26) / (W - 48), 0, 0.9999) * G.mapEnd); },
   drawMap() {
     const cvm = $('#map'), W = cvm.clientWidth, H = 34, d = 2; if (!W) return;
     if (cvm.width !== W * d) { cvm.width = W * d; cvm.height = H * d; }
@@ -144,16 +146,19 @@ const UI = {
     c.lineCap = 'round'; line(c, 24, 20, W - 14, 20, 'rgba(255,248,230,.5)', 14); line(c, 26, 20, W - 16, 20, '#5ea9a4', 10); if (G.mapEnd > 18700) line(c, X(18700), 20, W - 16, 20, '#4a93bd', 10); if (G.mapEnd > 29000) line(c, X(29000), 20, W - 16, 20, '#4a4a96', 10);
     c.strokeStyle = '#8acac0'; c.lineWidth = 1.6; c.beginPath(); for (let x = 28; x < W - 18; x += 3) c.lineTo(x, 20 + Math.sin(x * 0.2 + G.t) * 1.5); c.stroke();
     for (const z of ZONES) if (z.a > 0 && z.a < G.mapEnd) line(c, X(z.a), 16, X(z.a), 24, 'rgba(255,246,223,.75)', 1.4);
-    if (this.mapAt) { const z = this.mapZone(this.mapAt), known = z && (z.id === 'hubert' || S.zones[z.id]); cvm.style.cursor = known ? 'pointer' : 'default'; if (z && z.id !== 'hubert' && z !== CLOUDZ) { c.globalAlpha = known ? 0.35 : 0.15; line(c, X(z.a) + 5, 20, X(Math.min(z.b, G.mapEnd)) - 5, 20, '#fff6df', 9); c.globalAlpha = 1; } }
+    if (this.mapAt) { const z = this.mapZone(this.mapAt), known = z && (z.id === 'hubert' || S.zones[z.id]); cvm.style.cursor = known ? 'pointer' : 'default'; if (z && z.id !== 'hubert' && z !== CLOUDZ && z !== POLEZ && z !== CATZ) { c.globalAlpha = known ? 0.35 : 0.15; line(c, X(z.a) + 5, 20, X(Math.min(z.b, G.mapEnd)) - 5, 20, '#fff6df', 9); c.globalAlpha = 1; } }
     icon.home(c, 15, 18, 0.72);
     this.cloudX = X(8350); if (S.zones.clouds) { const on = this.mapAt && this.mapZone(this.mapAt) === CLOUDZ; drawPuff(c, this.cloudX - 2, 8, on ? 0.2 : 0.17, '#ffffff', '#b9cbe8'); if (questReady('wolke') || questReady('edda')) icon.heart(c, this.cloudX + 17, 6, 0.36); }
+    if (S.zones.pole) { const x = this.poleX, on = this.mapAt && this.mapZone(this.mapAt) === POLEZ; drawFir(c, x, 16, on ? 18 : 15, 1, '#3f8f6f'); fillEll(c, x, 0.5, 1.8, 1.8, '#ffe08a'); if (['santa', 'rudolph', 'nutmeg', 'tinsel', 'jingles'].some(questReady)) icon.heart(c, x + 11, 6, 0.36); }
+    this.catX = X(12500); if (S.zones.cats) { drawMapCat(c, this.catX, this.mapAt && this.mapZone(this.mapAt) === CATZ); if (['bambi', 'nemo', 'purrcival', 'saffron'].some(questReady)) icon.heart(c, this.catX + 11, 6, 0.36); }
+    if (giftsOut()) for (const q of GIFTS) if (!S.gifts.includes(q.i) && q.x < G.mapEnd) drawGiftBox(c, X(q.x), 25, 0.36, q.col);
     if (fest.on) { const x = X(fest.on.x); c.globalAlpha = 0.8; c.drawImage(glow('#ffd98a'), x - 15, 5, 30, 30); c.globalAlpha = 1; paperLantern(c, x, 5, 0.42, '#ffb98a'); }
     for (const id in FRIENDS) { if (FRIENDS[id].sky || (id === 'juni' && (!juniHere() || along()))) continue; const fx = friendPos(id).x; if (fx < 0 || fx > G.mapEnd || !(S.met[id] || S.zones[zoneAt(fx).id])) continue; const x = X(fx); if (id === 'rocco') { icon.shell(c, x, 20, 0.5); continue; } fillEll(c, x, 20, 5.2, 5.2, '#fff6df'); fillEll(c, x, 20, 3.9, 3.9, FRIENDS[id].col); if (tracksOf(id).some(questReady)) icon.heart(c, x, 6, 0.4); }
     if (logging()) for (const l of LOGS) if (!S.logs.includes(l.i)) line(c, X(l.x) - 2.5, 20, X(l.x) + 2.5, 20, '#8a5f3f', 5);
     { const q = treasure(); if (q && q.x < G.mapEnd) { const x = X(q.x); line(c, x - 4, 16, x + 4, 24, '#c23b2e', 2.8); line(c, x + 4, 16, x - 4, 24, '#c23b2e', 2.8); } }
     for (const k of ducklings) if (k.state === 'lost' && S.met.mabel) { fillEll(c, X(k.x), 20, 3.4, 3.4, '#f6d76c'); }
     $('#place').textContent = this.mapAt ? (z => (!z ? '' : z.id === 'hubert' ? 'Drift home' : S.zones[z.id] ? `Drift to ${z.name}` : 'Not found yet'))(this.mapZone(this.mapAt)) : '';
-    const ox = otter.x < 0 ? 15 : X(otter.x), oy = otter.x < 0 ? 18 : lerp(20, 8, smooth(-300, -1600, otter.y)); fillEll(c, ox, oy, 6.6, 6.6, '#fff6df'); fillEll(c, ox, oy, 5, 5, FUR.body); fillEll(c, ox + 1.4 * otter.face, oy + 1, 2.4, 2, FUR.belly);
+    const ox = atPole() ? this.poleX : atCats() ? this.catX : otter.x < 0 ? 15 : X(otter.x), oy = otter.x < 0 ? 18 : lerp(20, 8, smooth(-300, -1600, otter.y)); fillEll(c, ox, oy, 6.6, 6.6, '#fff6df'); fillEll(c, ox, oy, 5, 5, FUR.body); fillEll(c, ox + 1.4 * otter.face, oy + 1, 2.4, 2, FUR.belly);
   },
 };
 
@@ -162,7 +167,7 @@ function findNear() {
   if (UI.talkState || G.locked) return null;
   if (flying()) return restY(B.x, B.y) - B.y < 170 && !overRock(B.x) ? { key: 'hop', label: 'Hop out', act: leaveBalloon } : null;
   let best = null, bd = 1e9;
-  for (const n of [itemNear(), juniNear(), gardenNear(), digNear(), festNear(), snowNear()]) if (n && n[0] < bd) { bd = n[0]; best = n[1]; }
+  for (const n of [itemNear(), poleNear(), catNear(), juniNear(), gardenNear(), digNear(), festNear(), snowNear()]) if (n && n[0] < bd) { bd = n[0]; best = n[1]; }
   for (const id in FRIENDS) { if (id === 'juni') continue; const p = friendPos(id), d = hypot(p.x - otter.x, (p.y - otter.y) * 0.7), e = isGuest(id) ? d * 0.2 : d; if (d < FRIENDS[id].r && e < bd) { bd = e; best = { key: 't' + id, label: id === 'rocco' && S.met.rocco ? 'Trade with Rocco' : S.met[id] ? `Talk to ${FRIENDS[id].name}` : 'Say hello', act: () => talkTo(id) }; } }
   { const d = damNear(); if (d && d[0] < bd) { bd = d[0]; best = d[1]; } }
   if (S.perks.balloon && B.k >= 1) { const d = hypot(B.x - otter.x, (B.y - otter.y) * 0.8); if (d < 118 && d < bd) { bd = d; best = { key: 'balloon', label: 'Climb into the balloon', act: boardBalloon }; } }
@@ -192,3 +197,4 @@ $('#map').addEventListener('pointerleave', () => { UI.mapAt = 0; });
 $('#map').addEventListener('click', e => { UI.mapY = e.offsetY; const z = UI.mapZone(e.offsetX); if (z.id === 'hubert' || S.zones[z.id]) travel(z.id); else sound.play('no'); });
 $('#prompt').addEventListener('click', () => { $('#prompt').blur(); if (G.near) G.near.act(); });
 $('#talk').addEventListener('click', () => UI.nextLine());
+$('#endparty').addEventListener('click', () => { $('#endparty').blur(); endParty(); });

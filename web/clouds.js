@@ -23,18 +23,20 @@ const TOP = puffy(7350, -2900, 620); CLOUDS.push(TOP); // the observatory, high 
 const BOW = { x: 6345, y: -2262, w: 1490, type: 'rainbow', sky: true, x0: 5600, y0: -2262, x1: 7090, y1: -2906 };
 const DOCK = { x: 7390, w: 210, y: -34, type: 'deck' };
 function skyY(p, x) {
+  if (p.type === 'pole') return poleY(x);
+  if (p.type === 'cats') return catY(x);
   if (p.type === 'rainbow') { const t = clamp((x - p.x0) / (p.x1 - p.x0), 0, 1); return lerp(p.y0, p.y1, t) - Math.sin(Math.PI * t) * 150; }
   return p.y - p.hump * Math.cos(clamp((x - p.x) / (p.w / 2), -1, 1) * Math.PI / 2) + p.k * (p.type === 'spring' ? 16 : 4);
 }
 const cloudTop = (x, high) => skyY(high ? TOP : CLOUDS.find(q => Math.abs(x - q.x) <= q.w / 2), x);
 function hereZone() {
-  if (otter.y < SKYLINE) return CLOUDZ;
+  if (otter.y < SKYLINE) return atPole() ? POLEZ : atCats() ? CATZ : CLOUDZ;
   const z = zoneAt(otter.x);
   if (z.id === 'trench' && otter.y < 900) return ZONES.find(q => q.id === 'stars'); // only the deep part counts
   if (z.id === 'grotto' && otter.y < -260) return ZONES.find(q => q.id === 'falls'); // that is the mountain, not the cave
   return z;
 }
-const placeOf = f => (f.sky ? CLOUDZ : zoneAt(f.x));
+const placeOf = f => (f.pole ? POLEZ : f.cats ? CATZ : f.sky ? CLOUDZ : zoneAt(f.x));
 
 const PUFFS = [[7540, -2075], [5885, -2215], [5130, -2430], [4420, -2270], [8560, -2460]].map(([x, y], i) => ({ x, y, i, w: 0, k: 0 }));
 const DEWS = [7210, 5230, 8800].map(x => ({ x, y: cloudTop(x) - 178 }));
@@ -324,12 +326,12 @@ function skyLights(lights, T) {
   if (building()) for (const p of BPARTS) if (!S.bparts.includes(p.id)) lights.push([p.x, bpartY(p), 110, 0.8, '#ffd98a', 0.3]);
   if (T > -900) return; lights.push([TOWER, cloudTop(TOWER, true) - 70, 120, 0.8, '#ffd98a', 0.3 * sky.night], [HUT + 33, cloudTop(HUT) - 32, 100, 0.8, '#ffd98a', 0.3 * sky.night]); if (stargazing()) for (const s of LOST) if (!S.stars.includes(s.i)) lights.push([s.x, s.y, 150, 0.9, '#ffe27a', 0.35 * sky.night]);
 }
-function drawOtterAndBalloon(c) { drawBalloonBack(c); if (!flying()) drawBalloonFront(c); drawDandelion(c); drawJuni(c, false); drawOtter(c); if (flying()) drawBalloonFront(c); }
+function drawOtterAndBalloon(c) { drawBalloonBack(c); if (!flying()) drawBalloonFront(c); drawSleighAndOtter(c, () => { drawDandelion(c); drawJuni(c, false); drawOtter(c); }); if (flying()) drawBalloonFront(c); }
 // The whole picture once the river is out of sight
 function drawAloft(c, L, R, T, B2) {
-  drawHighBack(c, L, R, T, B2); drawMeadow(c, L, R);
+  drawHighBack(c, L, R, T, B2); drawMeadow(c, L, R); drawPole(c, L, R, T, B2); drawCats(c, L, R, T, B2);
   for (const n of nodes) if (n.y < SKYLINE && n.x > L - 40 && n.x < R + 40) drawNode(c, n);
   for (const id in FRIENDS) if (FRIENDS[id].sky && Math.abs(friendPos(id).x - G.cam.x) < (R - L) / 2 + 120) drawFriend(c, id);
   for (const f of fishes) if (SPECIES[f.sp].sky && f.x > L - 60 && f.x < R + 60) { c.save(); c.translate(f.x, f.y); c.scale(f.face, 1); c.rotate(f.tilt); drawFish(c, f.sp, f.size, f.ph); c.restore(); if (f.dizzy > 0) drawDizzy(c, f); }
-  drawOtterAndBalloon(c); drawJets(c); drawPlay(c); drawHighFront(c, L, R, T, B2); drawLight(c); drawParticles(c); drawOverhead(c);
+  drawOtterAndBalloon(c); drawJets(c); drawPlay(c); drawHighFront(c, L, R, T, B2); drawPoleFront(c, L, R, T, B2); drawLight(c); drawParticles(c); drawOverhead(c);
 }

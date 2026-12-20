@@ -21,6 +21,7 @@ E                talk, build, place, use things
 T                workshop: make things and put them in the river
 X                take back something you placed
 P                take a picture
+G                end a party at home
 R                play with your favourite stone
 C                put on the next present
 B / J / Esc      build list / journal / menu

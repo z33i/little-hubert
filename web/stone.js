@@ -13,8 +13,11 @@ const STONES = {
   frost:  { name: 'Frost stone', a: '#8fd0ea', b: '#f2fcff', note: 'It never melts. Percy has looked into it.', where: 'Percy the penguin has one' },
   star:   { name: 'Fallen star', a: '#f6cf5c', b: '#fff8d8', x: 27330, glow: '#ffe27a', note: 'It was only waiting for somebody to make a wish.', where: 'The very bottom of the Starry Deep' },
   moon:   { name: 'Moon stone', a: '#b9c4ea', b: '#ffffff', glow: '#cfd8ff', note: 'Greta kept it for somebody who is not afraid of the dark.', where: 'Greta the anglerfish has one' },
-  opal:   { name: 'Rainbow stone', a: '#6fd0c4', b: '#ffc4e6', x: 35360, glow: '#b8fff0', note: 'The mayor of Otterlantis juggled with this one.', where: 'The far end of Otterlantis' },
+  opal:   { name: 'Rainbow stone', a: '#6fd0c4', b: '#ffc4e6', x: 35360, glow: '#b8fff0', note: 'The mayor of Otterlantis juggled with this one.', where: 'Otterlantis, just before the gate' },
+  tide:   { name: 'Tide stone', a: '#2f8f96', b: '#b6f2e4', glow: '#9ff0e0', note: 'Put it to your ear and it tells you when the tide comes in.', where: 'Marin the merotter has one' },
   cloud:  { name: 'Cloud stone', a: '#c4d3f0', b: '#ffffff', glow: '#e4ecff', note: 'Weighs nothing. You catch it anyway.', where: 'Edda the snowy owl has one' },
+  candy:  { name: 'Candy cane stone', a: '#f7f1ea', b: '#d9363a', note: 'Smells of peppermint. Do not lick it in front of the others.', where: 'Nutmeg the elf has one' },
+  yarn:   { name: 'Ball of yarn', a: '#e86a7a', b: '#ffc2cc', note: 'Not really a stone. Rolls beautifully. Nemo keeps trying to eat it.', where: 'Bambi the cat has one' },
   twin:   { name: 'Twin stone', a: '#d98f6a', b: '#ffe3c4', note: 'There are two of these. Juni has the other one.', where: 'Juni the otter has two of them' },
 };
 const stoneY = k => groundY(STONES[k].x) - 10;
@@ -26,7 +29,8 @@ function drawStone(c, id, x, y, s = 1, rot = 0) {
   };
   c.fillStyle = k.a; c.lineJoin = 'round'; c.strokeStyle = k.a; c.lineWidth = 2; shape(); c.fill(); c.stroke();
   c.save(); shape(); c.clip();
-  if (id === 'moss') for (const d of [-4, 0, 4]) line(c, d - 2, -9, d + 2, 9, k.b, 1.8);
+  if (id === 'moss' || id === 'candy') for (const d of [-4, 0, 4]) line(c, d - 2, -9, d + 2, 9, k.b, 1.8);
+  if (id === 'yarn') { c.strokeStyle = k.b; c.lineWidth = 1.4; for (const r of [4, 7.5, 11]) { c.beginPath(); c.arc(-5, 6, r, -1.7, 0.3); c.stroke(); } }
   if (id === 'speck') for (let i = 0; i < 9; i++) fillEll(c, (hash(i) - 0.5) * 12, (hash(i + 5) - 0.5) * 13, 1, 1, '#4f7468');
   c.restore(); fillEll(c, -2.4, -2.4, 2.7, 1.7, k.b, -0.4); c.restore();
 }
