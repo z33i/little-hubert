@@ -10,11 +10,12 @@ The table in the [README](README.md) says which file does what. The game is plai
 
 ## Send a change
 
-1. Make a branch, for example `new-fish`.
-2. Commit your change and push the branch.
-3. Open a pull request. A sentence about what is new and a screenshot are plenty.
+1. Press **Fork** on the [repository page](https://github.com/z33i/little-hubert). That makes your own copy on GitHub.
+2. Clone your copy and make a branch, for example `new-fish`.
+3. Commit your change and push the branch to your copy.
+4. Open a pull request. A sentence about what is new and a screenshot are plenty.
 
-If you are not a collaborator, fork the repository first. If you have an idea but no code, open an issue.
+Collaborators can skip the fork and push a branch here directly. If you have an idea or found a bug but have no code, open an [issue](https://github.com/z33i/little-hubert/issues).
 
 ## What fits the game
 

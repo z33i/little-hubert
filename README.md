@@ -1,12 +1,16 @@
 # Little Hubert
 
-A cozy otter game for the Mac. Swim the river, catch fish, help the neighbours, and turn a bare cave into a home for Hubert, the otter.
+A cozy otter game for Mac and Windows. Swim the river, catch fish, help the neighbours, and turn a bare cave into a home for Hubert, the otter.
+
+![Hubert and the neighbours at the river festival](docs/screenshot.png)
 
 ## Play
 
-Installers for Windows are on the Releases page of this repository. On a Mac, run `./build.sh` once (it needs Apple's Command Line Tools) and double-click **Little Hubert.app**. To keep it in Launchpad, drag it into Applications.
+**Windows:** download the installer or the zip from the [Releases page](https://github.com/z33i/little-hubert/releases/latest).
 
-To just try it, open `web/index.html` in a browser.
+**Mac:** download this repository, open its folder in Terminal and run `./build.sh` once (it needs Apple's Command Line Tools: `xcode-select --install`). Then double-click **Little Hubert.app**. To keep it in Launchpad, drag it into Applications.
+
+**Any computer:** download this repository and open `web/index.html` in a browser.
 
 | Key | What it does |
 |-----|--------------|
@@ -23,7 +27,7 @@ To just try it, open `web/index.html` in a browser.
 | H | drift straight home |
 | Click on the map | drift to a place you already know |
 | M | sound on or off |
-| Ctrl + Cmd + F | full screen |
+| Ctrl + Cmd + F, on Windows F11 | full screen |
 
 On land the otter carries a few seconds of water in its cheeks. In the river it never runs out. Water knocks cherries off trees, wakes thirsty flowers, rings the grotto crystals, makes fish dizzy, turns the mill wheel, washes the lighthouse, and all neighbours have an opinion about it.
 
