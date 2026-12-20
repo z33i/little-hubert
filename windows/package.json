@@ -1,0 +1,28 @@
+{
+  "name": "little-hubert",
+  "productName": "Little Hubert",
+  "version": "1.0.0",
+  "description": "A cozy otter game",
+  "author": "Little Hubert",
+  "private": true,
+  "main": "main.js",
+  "devDependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.littlehubert.game",
+    "electronVersion": "45.8.2",
+    "copyright": "Little Hubert",
+    "directories": { "output": "out", "buildResources": "res" },
+    "files": ["main.js", "preload.js", "web/**/*"],
+    "electronLanguages": ["en-US"],
+    "npmRebuild": false,
+    "toolsets": { "nsis": "1.2.1" },
+    "publish": null,
+    "artifactName": "Little Hubert Windows.${ext}",
+    "win": { "icon": "res/icon.png", "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }] },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "runAfterFinish": true, "deleteAppDataOnUninstall": false, "artifactName": "Little Hubert Setup.${ext}" }
+  }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Hubert</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Little Hubert, a river with an otter"></canvas>
+
+<div id="hud" hidden>
+  <section id="tasks" aria-label="Little things to do"></section>
+  <div id="bag" aria-label="What you carry"></div>
+  <div id="toasts" role="status"></div>
+  <div id="hint"></div>
+  <div id="wear" hidden></div>
+  <button id="prompt" hidden></button>
+  <div id="strip"><div id="place"></div><canvas id="map" aria-label="Map of the river"></canvas></div>
+  <nav id="tools">
+    <button data-photo><kbd>P</kbd> Photo</button>
+    <button data-open="craft"><kbd>T</kbd> Make</button>
+    <button data-wear><kbd>C</kbd> Presents</button>
+    <button data-open="build"><kbd>B</kbd> Build</button>
+    <button data-open="journal"><kbd>J</kbd> Journal</button>
+    <button data-open="menu"><kbd>Esc</kbd> Menu</button>
+  </nav>
+</div>
+
+<div id="finder" hidden><div class="frame"></div><p><kbd>Space</kbd> Take the picture <kbd>Esc</kbd> Put the camera away</p></div>
+<figure id="polaroid" hidden></figure>
+
+<div id="talk" hidden>
+  <div class="who"></div>
+  <p class="line"></p>
+  <span class="more"><kbd>E</kbd></span>
+</div>
+
+<div id="banner"><h2></h2><p></p></div>
+<div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
+
+<div id="title">
+  <h1>Little Hubert</h1>
+  <p>A small otter, a long river, and a cave that could use some furniture.</p>
+  <div class="row"></div>
+</div>
+<div id="fade"></div>
+
+<script src="util.js"></script>
+<script src="audio.js"></script>
+<script src="world.js"></script>
+<script src="creatures.js"></script>
+<script src="otter.js"></script>
+<script src="hubert.js"></script>
+<script src="quests.js"></script>
+<script src="squirt.js"></script>
+<script src="beyond.js"></script>
+<script src="stone.js"></script>
+<script src="sea.js"></script>
+<script src="deep.js"></script>
+<script src="clouds.js"></script>
+<script src="dam.js"></script>
+<script src="seasons.js"></script>
+<script src="visits.js"></script>
+<script src="juni.js"></script>
+<script src="market.js"></script>
+<script src="garden.js"></script>
+<script src="craft.js"></script>
+<script src="photo.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

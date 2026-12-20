@@ -1,0 +1,90 @@
+# Little Hubert
+
+A cozy otter game for the Mac. Swim the river, catch fish, help the neighbours, and turn a bare cave into a home for Hubert, the otter.
+
+## Play
+
+Installers for Windows are on the Releases page of this repository. On a Mac, run `./build.sh` once (it needs Apple's Command Line Tools) and double-click **Little Hubert.app**. To keep it in Launchpad, drag it into Applications.
+
+To just try it, open `web/index.html` in a browser.
+
+| Key | What it does |
+|-----|--------------|
+| WASD or arrows, or hold the mouse button | swim and walk |
+| Space | pounce under water, leap at the surface, jump on land |
+| F, or hold the right mouse button | squirt water; aim with the arrow keys or the pointer |
+| R | play with your favourite stone; press again just before it lands to keep it going |
+| C | put on the next present from your neighbours (Shift + C goes back) |
+| T | workshop: make things and put them in the river |
+| X | take back something you placed |
+| P | camera; move the frame with the mouse or the arrow keys, Space takes the picture |
+| E | talk, build, place, use things |
+| B / J / Esc | build list / journal / menu |
+| H | drift straight home |
+| Click on the map | drift to a place you already know |
+| M | sound on or off |
+| Ctrl + Cmd + F | full screen |
+
+On land the otter carries a few seconds of water in its cheeks. In the river it never runs out. Water knocks cherries off trees, wakes thirsty flowers, rings the grotto crystals, makes fish dizzy, turns the mill wheel, washes the lighthouse, and all neighbours have an opinion about it.
+
+The river goes on behind the Singing Falls: Echo Grotto, Blossom Bank, Sunken Garden, Old Mill and Lantern Bay. Past the lighthouse lies the open sea: Kelp Forest, Coral Reef, Frost Bay and the Starry Deep.
+
+Ollie the octopus can build diving gear (the third favour). With ten minutes of air the otter can follow the sea floor down behind Star Island: into the Midnight Trench and to Otterlantis, the sunken city. Bubbles from the stone chimneys refill the tank.
+
+Bruno the beaver finally gets his dam, in three favours: tow three big logs to the stakes (E grabs a log), bring stones, reeds and wood, then plug five leaks. A little door in the dam keeps the river open. Behind it lies a pond with a lodge, two beaver kits and the Pond Tench.
+
+Bruno can also build a hot air balloon (at the same time, just talk to him again) once its four parts are found along the river. Arrow keys steer it, Space hops out anywhere. High above the river lies the Cloud Meadow, with Wolke the cloud sheep, Edda the snowy owl, springy clouds and a rainbow to walk on. An empty balloon floats back to the dock at Beaver Bend by itself.
+
+Seasons change every three days. Each has its own colours, its own fish and its own thing to do: sunbathing in summer, heaps of leaves and acorns in autumn, ice to slide on and snow otters in winter.
+
+The workshop (T) makes 16 things: rafts, water lilies, lantern buoys, stone arches, a fish hotel, shell lamps, bubble stones that give air, a sandcastle, benches, campfires and more. Press E to place one, X to take it back. The plans for four of them have to be found or bought. Up to 80 can stand in the river.
+
+Juni, another young otter, turns up on the log in the Home Pool after five favours. Juni can swim along everywhere, holds paws while floating, and moves in if you build a nest.
+
+Rocco the raccoon has a market boat that moves every two days. A floating garden in the Home Pool grows something else in every season and is watered by squirting. Bottles with treasure maps drift down the river now and then. Neighbours sleep at night, visit each other, and drop by at home. Once everybody in an area has been helped, they hold a festival in the evening.
+
+Photos go into an album (12 at most) and, with a picture wall, onto the wall at home. An aquarium holds six of your own fish.
+
+Thirteen favourite stones are hidden in the world. The journal shows which ones you have, all your presents, and what your friends taught you.
+
+The game saves by itself. You cannot lose: running out of breath only makes the otter bob up for air, and that can be switched off in the menu.
+
+## Windows version
+
+`windows/build.sh` puts the files to share into `For Windows/`: an installer, a zip that runs without installing, and a short note. They contain the same game, but not your save. To take a save from the Mac along, copy `~/Library/Application Support/LittleHubert/save.json` to `%APPDATA%\Little Hubert\save.json` on the PC while the game is closed.
+
+Run it again after a change to the game. It needs a Mac with Node.js and uses Electron; everything it needs stays inside `windows/`.
+
+## Change it
+
+The game is plain JavaScript in `web/`, with no libraries. After a change, run `./build.sh` to rebuild the app. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes.
+
+| File | What is inside |
+|------|----------------|
+| `web/world.js` | river shape, places, things to gather, day and night, rain |
+| `web/creatures.js` | the 34 fish, ducklings, neighbours |
+| `web/otter.js` | movement, catching, drawing the otter, outfits |
+| `web/squirt.js` | squirting water and everything that reacts to it |
+| `web/beyond.js` | drawings of the places and neighbours behind the falls |
+| `web/sea.js` | drawings of the open sea and its neighbours, jellyfish, ice, the chest |
+| `web/dam.js` | Bruno's dam and the pond behind it |
+| `web/clouds.js` | the hot air balloon and the Cloud Meadow |
+| `web/deep.js` | the trench, the sunken city, the diving gear |
+| `web/seasons.js` | the four seasons, ice, leaves, snow |
+| `web/visits.js` | daily routines, guests, festivals |
+| `web/juni.js` | Juni, the other otter |
+| `web/market.js` | Rocco's market boat, prices, goods |
+| `web/garden.js` | the floating garden, bottles and treasure maps |
+| `web/craft.js` | the workshop and everything you can place |
+| `web/photo.js` | camera, album, aquarium and the newer furniture |
+| `web/stone.js` | the favourite stones and juggling |
+| `web/hubert.js` | everything you can build, with costs |
+| `web/quests.js` | favours, dialogue, little tasks, first hints |
+| `web/render.js` | drawing and light |
+| `web/audio.js` | music and sounds, all generated |
+| `web/ui.js`, `web/main.js` | menus, saving, input |
+| `app/main.swift` | the Mac window around it |
+
+## Remove it
+
+Delete this folder and the app. The save is in `~/Library/Application Support/LittleHubert` on a Mac and in `%APPDATA%\Little Hubert` on Windows.

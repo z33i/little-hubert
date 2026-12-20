@@ -1,0 +1,17 @@
+# Built files (run ./build.sh or windows/build.sh to make them)
+Little Hubert.app/
+For Windows/*.exe
+For Windows/*.zip
+windows/out/
+windows/web/
+windows/build.log
+
+# Downloads
+node_modules/
+.cache/
+
+# Notes and files that only matter on one computer
+INSTALLED_TOOLS.md
+.DS_Store
+.claude/
+save.json

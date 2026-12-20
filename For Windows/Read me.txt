@@ -1,0 +1,31 @@
+LITTLE HUBERT
+A cozy game about Hubert the otter, for Windows 10 and 11 (64-bit).
+
+INSTALL
+Double-click "Little Hubert Setup.exe". The game installs itself and starts.
+You do not need an administrator password.
+
+Windows may say "Windows protected your PC". That is because this is a small
+home-made game without a paid certificate. If you got the file from somebody
+you trust, click "More info", then "Run anyway".
+
+WITHOUT INSTALLING
+Use "Little Hubert Windows.zip" instead: right-click it, choose "Extract All",
+then open "Little Hubert.exe" in the new folder.
+
+KEYS
+WASD or arrows   swim and walk (or hold the left mouse button)
+Space            pounce, leap, jump
+F                squirt water (or hold the right mouse button)
+E                talk, build, place, use things
+T                workshop: make things and put them in the river
+X                take back something you placed
+P                take a picture
+R                play with your favourite stone
+C                put on the next present
+B / J / Esc      build list / journal / menu
+F11              full screen
+
+The game saves by itself, in %APPDATA%\Little Hubert\save.json
+To remove the game: Windows Settings, Apps, Little Hubert, Uninstall.
+Your save stays. Delete the folder above if you want it gone too.
