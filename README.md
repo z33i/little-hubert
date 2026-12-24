@@ -123,6 +123,8 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 | `web/render.js` | drawing and light |
 | `web/audio.js` | music and sounds, all generated |
 | `web/ui.js`, `web/main.js` | menus, saving, input |
+| `web/util.js` | small maths and drawing helpers every file uses |
+| `web/index.html`, `web/style.css` | the page that loads the scripts, the title screen, menus and HUD |
 | `app/main.swift` | the Mac window around it |
 
 ## Remove it

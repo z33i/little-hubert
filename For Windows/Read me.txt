@@ -25,6 +25,10 @@ G                end a party at home
 R                play with your favourite stone
 C                put on the next present
 B / J / Esc      build list / journal / menu
+N                cracker tin (N again eats the marked one)
+H                drift straight home
+M                sound on or off
+Click the map    drift to a place you already know
 F11              full screen
 
 The game saves by itself, in %APPDATA%\Little Hubert\save.json
