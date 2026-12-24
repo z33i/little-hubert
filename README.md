@@ -8,7 +8,9 @@ A cozy otter game for Mac and Windows. Swim the river, catch fish, help the neig
 
 **Windows:** download the installer or the zip from the [Releases page](https://github.com/z33i/little-hubert/releases/latest).
 
-**Mac:** download this repository, open its folder in Terminal and run `./build.sh` once (it needs Apple's Command Line Tools: `xcode-select --install`). Then double-click **Little Hubert.app**. To keep it in Launchpad, drag it into Applications.
+**Mac (Apple silicon, macOS 14 or newer):** download `Little.Hubert.Mac.zip` from the [Releases page](https://github.com/z33i/little-hubert/releases/latest), unzip it and drag **Little Hubert** into Applications. The first time, macOS refuses to open it because the game is not notarised by Apple: open System Settings → Privacy & Security, scroll down and click **Open Anyway**.
+
+**Mac, from the source:** download this repository, open its folder in Terminal and run `./build.sh` once (it needs Apple's Command Line Tools: `xcode-select --install`). Then double-click **Little Hubert.app**. To keep it in Launchpad, drag it into Applications.
 
 **Any computer:** download this repository and open `web/index.html` in a browser.
 
