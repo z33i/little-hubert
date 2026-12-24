@@ -32,6 +32,12 @@ const SPECIES = {
   ribbon:  { name: 'Ribbon Angelfish', len: 42, speed: 66, shy: 110, x: [36100, 40300], d: [2350, 3400], n: 9, school: 3, ribbon: true, body: '#f2c7dc', belly: '#fff6ee', fin: '#8f7fe0', stripes: '#c65f93', glow: '#ffd6ea', note: 'Takes one dancing lesson a day. Also gives one.', where: 'Pearl Quarter and Coral Palace' },
   dragon:  { name: 'Pearl Seadragon', len: 40, speed: 34, shy: 85, x: [37300, 40300], d: [2500, 3420], n: 6, school: 1, horse: true, frills: true, body: '#7fb8c9', belly: '#f4ecff', fin: '#e0a2c8', glow: '#d6f2ff', note: 'Thirty-one frills. Nilo has counted.', where: 'Around the Coral Palace' },
   tench:   { name: 'Pond Tench', len: 46, speed: 48, shy: 90, x: [7910, 8860], d: [80, 430], n: 5, school: 2, need: 'dam', body: '#7c8442', belly: '#ecd08a', fin: '#545e30', scales: '#656d34', note: 'Likes it quiet. Moved in the same afternoon.', where: 'The pond behind a certain dam' },
+  // The warm side of the mountain
+  rainbow: { name: 'Rainbow Parrotfish', len: 48, speed: 72, shy: 110, x: [41900, 46200], d: [60, 460], n: 9, school: 2, body: '#35b6b0', belly: '#ffd08a', fin: '#ef6fae', scales: '#2a8f9c', note: 'Eats coral, makes sand. The whole beach was its idea.', where: 'Turtle Strait and Sunny Lagoon' },
+  tang:    { name: 'Lemon Tang', len: 30, speed: 80, shy: 90, x: [43950, 46200], d: [40, 230], n: 15, school: 5, body: '#f7d53f', belly: '#fff3a8', fin: '#eeb01f', note: 'Tastes nothing like lemon. Do not ask how it knows.', where: 'Sunny Lagoon' },
+  flying:  { name: 'Silver Flyingfish', len: 40, speed: 130, shy: 140, x: [49500, 50900], d: [30, 220], n: 7, school: 2, leaps: true, long: true, body: '#5f93d6', belly: '#f2f8ff', fin: '#a9d4f5', note: 'Technically it glides. It would like you not to mention that.', where: 'Sunset Waves' },
+  dorado:  { name: 'Sunset Dorado', len: 88, speed: 118, shy: 160, x: [49900, 50900], d: [140, 720], n: 2, school: 1, body: '#e9b83c', belly: '#9fe6b4', fin: '#2f8fcb', spots: '#2f8fcb', long: true, note: 'Wears every colour of the evening at once.', where: 'Out past the Sunset Waves' },
+  cutlass: { name: 'Silver Cutlassfish', len: 92, speed: 88, shy: 130, x: [51100, 54300], d: [120, 780], n: 5, school: 1, eel: true, body: '#b9c8d6', belly: '#f4fbff', fin: '#8fa6ba', note: 'Pirates keep trying to wear it on a belt.', where: 'Pirate Cove' },
   // One for each season
   dace:    { name: 'Primrose Dace', len: 33, speed: 88, shy: 110, x: [200, 16000], d: [30, 260], n: 9, school: 3, season: 0, body: '#e9cf6a', belly: '#fff8d8', fin: '#f0a7ba', spots: '#fff6df', note: 'Turns up with the first flowers and leaves with the last.', where: 'All along the river, in spring' },
   sunfish: { name: 'Little Sunfish', len: 40, speed: 62, shy: 105, x: [200, 16000], d: [24, 220], n: 7, school: 2, season: 1, round: true, body: '#f2a23c', belly: '#ffe9a8', fin: '#e2725b', spots: '#fff0b8', note: 'Stays close to the surface to keep its tan.', where: 'All along the river, in summer' },
@@ -46,7 +52,7 @@ const FISH_IDS = Object.keys(SPECIES);
 const fishes = [];
 let koiTimer = 40;
 
-const roofAt = x => (x > CAVERN.a ? cavernCeil(x) + 60 : 0); // the highest a fish may swim
+const roofAt = x => (underMount(x) ? cavernCeil(x) + 60 : 0); // the highest a fish may swim
 function spawnFish(id, offscreen = true) {
   const s = SPECIES[id]; if (s.sky) return spawnSky(id);
   for (let tries = 0; tries < 24; tries++) {
@@ -107,7 +113,10 @@ function updateFish(dt) {
     // Swim gently and they hardly notice you.
     const notice = s.shy * (S.perks.quiet ? 0.72 : 1) * (0.35 + 0.65 * clamp(oSpeed / 240, 0, 1));
     if (f.tired > 0) f.tired -= dt;
-    if (inWater && od < notice && f.tired <= 0 && f.flee <= 0) f.flee = rand(0.6, 1.1);
+    const pal = inWater && od < 900 && buffed('sesame') && s.len < 64;
+    if (pal) { // sesame crumbs make friends
+      f.slot = f.slot ?? rand(TAU); f.flee = 0; const a = f.slot + G.t * 0.8, px = otter.x + Math.cos(a) * 105 - f.x, py = otter.y + 14 + Math.sin(a) * 62 - f.y, pl = hypot(px, py) || 1; ax = px / pl; ay = py / pl; sp = Math.min(330, 20 + pl * 2.4);
+    } else if (inWater && od < notice && f.tired <= 0 && f.flee <= 0) f.flee = rand(0.6, 1.1);
     if (f.flee > 0) {
       f.flee -= dt; f.stam -= dt;
       ax = ox / od; ay = (oy / od) * 0.6; sp = Math.min(330, s.speed * 2.5);
@@ -187,7 +196,7 @@ function drawFish(c, id, size, ph, glowOk = true) {
 }
 
 // ---- Ducklings
-const DUCK_HOMES = [[1290, 'near the Home Pool'], [2480, 'in the Reed Shallows'], [3250, 'between the lilies'], [6230, 'past The Deep']];
+const DUCK_HOMES = [[1290, 'near the Home Pool'], [2480, 'in the Reed Shallows'], [3250, 'between the lilies'], [6500, 'past The Deep']];
 const NEST_X = 3985;
 const ducklings = DUCK_HOMES.map((h, i) => ({ i, x: h[0], y: 0, hx: h[0], state: 'lost', face: 1, ph: i * 1.3, peep: rand(3) }));
 function scatterDucklings(ids) {
@@ -250,6 +259,7 @@ function friendPos(id) {
   const f = FRIENDS[id], w = where[id]; if (id === 'juni') return { x: juni.x, y: juni.y };
   if (atParty(id)) return { x: PARTY_SPOTS[id], y: HUBERT.floor - (id === 'luma' ? 130 : 0) };
   if (w) return { x: w.walk > 0 ? lerp(w.x, -395, w.walk) : w.x, y: w.y }; // out for a visit or a festival
+  if (strolls[id]) return strollPos(id); // on the way to a cuddle
   return { x: f.x, y: id === 'pip' ? f.y + surfaceY(f.x) * 0.6 : f.y };
 }
 
@@ -259,7 +269,7 @@ function drawFriend(c, id) {
   const eye = (x, y, r = 2) => (blink ? line(c, x - r, y, x + r, y, '#2a211c', 1.5) : (fillEll(c, x, y, r, r, '#2a211c'), fillEll(c, x + r * 0.35, y - r * 0.4, r * 0.35, r * 0.35, '#fff')));
   c.save(); c.translate(p.x, p.y); if (atParty(id) || (atFest(id) && id !== 'nori' && id !== 'luma')) c.translate(0, -Math.abs(Math.sin(t * 4 + p.x)) * 6);
   if (id !== 'wilma') c.scale(face, 1); c.lineCap = 'round';
-  if (FRIENDS[id].pole) drawPoleFriend(c, id, t, talk, eye); else if (FRIENDS[id].cats) drawCatFriend(c, id, t, talk); else if (FRIENDS[id].x > MERX) drawMerFriend(c, id, t, talk, blink); else if (id === 'hector') {
+  if (id === 'osen') drawOsen(c, t, talk, eye); else if (id === 'tusk') drawTusk(c, t, talk, eye, dozing); else if (FRIENDS[id].isle) drawIsleFriend(c, id, t, talk, eye, dozing); else if (FRIENDS[id].dutch) drawDutchFriend(c, id, t, talk, eye, dozing); else if (FRIENDS[id].pole) drawPoleFriend(c, id, t, talk, eye); else if (FRIENDS[id].cats) drawCatFriend(c, id, t, talk); else if (FRIENDS[id].birds) drawBirdFriend(c, id, t, talk); else if (FRIENDS[id].x > MERX) drawMerFriend(c, id, t, talk, blink); else if (id === 'hector') {
     const b = Math.sin(t * 1.2) * 1.5;
     line(c, -3, -44, -5, 0, '#b79a63', 3); line(c, 7, -44, 9, 0, '#b79a63', 3); line(c, 9, 0, 17, 0, '#b79a63', 3); line(c, -5, 0, 4, 0, '#b79a63', 3);
     c.fillStyle = '#7d97ab'; blob(c, [[-34, -44], [-22, -66 + b], [6, -74 + b], [22, -62 + b], [14, -44 + b], [-10, -40 + b]]); c.fill();

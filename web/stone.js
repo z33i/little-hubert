@@ -18,6 +18,8 @@ const STONES = {
   cloud:  { name: 'Cloud stone', a: '#c4d3f0', b: '#ffffff', glow: '#e4ecff', note: 'Weighs nothing. You catch it anyway.', where: 'Edda the snowy owl has one' },
   candy:  { name: 'Candy cane stone', a: '#f7f1ea', b: '#d9363a', note: 'Smells of peppermint. Do not lick it in front of the others.', where: 'Nutmeg the elf has one' },
   yarn:   { name: 'Ball of yarn', a: '#e86a7a', b: '#ffc2cc', note: 'Not really a stone. Rolls beautifully. Nemo keeps trying to eat it.', where: 'Bambi the cat has one' },
+  shellback: { name: 'Turtle stone', a: '#5f9a6a', b: '#d8eeb0', note: 'Has a tiny shell pattern. It arrives late everywhere, too.', where: 'Tula the sea turtle has one' },
+  doubloon: { name: 'Gold doubloon', a: '#dfa22c', b: '#fff0ac', glow: '#ffe08a', note: 'Real gold. It was buried under a chair for eleven years.', where: 'Captain Tusk has one' },
   twin:   { name: 'Twin stone', a: '#d98f6a', b: '#ffe3c4', note: 'There are two of these. Juni has the other one.', where: 'Juni the otter has two of them' },
 };
 const stoneY = k => groundY(STONES[k].x) - 10;
@@ -31,6 +33,8 @@ function drawStone(c, id, x, y, s = 1, rot = 0) {
   c.save(); shape(); c.clip();
   if (id === 'moss' || id === 'candy') for (const d of [-4, 0, 4]) line(c, d - 2, -9, d + 2, 9, k.b, 1.8);
   if (id === 'yarn') { c.strokeStyle = k.b; c.lineWidth = 1.4; for (const r of [4, 7.5, 11]) { c.beginPath(); c.arc(-5, 6, r, -1.7, 0.3); c.stroke(); } }
+  if (id === 'shellback') { c.strokeStyle = k.b; c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(Math.cos(i / 6 * TAU) * 4, Math.sin(i / 6 * TAU) * 4); c.stroke(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; line(c, Math.cos(a) * 4, Math.sin(a) * 4, Math.cos(a) * 11, Math.sin(a) * 11, k.b, 1.2); } }
+  if (id === 'doubloon') { c.strokeStyle = '#a8741a'; c.lineWidth = 1.2; ell(c, 0, 0, 5.4, 5.2); c.stroke(); icon.heart(c, 0, 0.4, 0.2, '#a8741a'); }
   if (id === 'speck') for (let i = 0; i < 9; i++) fillEll(c, (hash(i) - 0.5) * 12, (hash(i + 5) - 0.5) * 13, 1, 1, '#4f7468');
   c.restore(); fillEll(c, -2.4, -2.4, 2.7, 1.7, k.b, -0.4); c.restore();
 }

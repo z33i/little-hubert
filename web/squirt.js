@@ -48,12 +48,12 @@ function mouthSpot() {
   const h = headAngle(); return [o.x + Math.cos(o.angle) * 24 + Math.cos(h) * 16, o.y + Math.sin(o.angle) * 24 + Math.sin(h) * 16];
 }
 // A little help: the jet finds something thirsty in front, or something hanging above
-const jetSpeed = () => (S.perks.cheeks ? 770 : 690);
+const jetSpeed = () => (S.perks.cheeks ? 770 : 690) * (buffed('wasabi') ? 1.65 : 1);
 function helpAim(mx, my, up) {
   const f = otter.face, list = [], v = jetSpeed(), g = 900;
   if (up) { for (const k of crystals) if (!(k.lit > 0)) list.push([k.x, k.y + 8]); for (const q of fruits) if (q.state === 'hang') list.push([q.x, q.y]); if (!S.flags.lighthouse) list.push([LAMP.x, LAMP.y]); }
   else { for (const q of thirstyPlots()) list.push([q.x, plotY() - 12]); for (const b of buds) if (!b.open) list.push([b.x, b.y - 18]); for (const b of iceBlocks) if (b.m > 0) list.push([b.x, b.y - 18]); if (isBuilt('hearth') && !(G.doused > 0)) list.push([BUILD.hearth.x, HUBERT.floor - 24]); }
-  list.push(...skyAims(), ...poleAims()); let best = null, bd = up ? 130 : 300;
+  list.push(...skyAims(), ...poleAims(), ...isleAims(), ...crackAims(up), ...birdAims(up), ...dutchAims(up)); let best = null, bd = (up ? 130 : 300) * (buffed('wasabi') ? 1.8 : 1);
   for (const [x, y] of list) {
     const dx = (x - mx) * f, dy = my - y; if (dx < (up ? -40 : -12) || dx > bd || Math.abs(dy) > 330) continue;
     if (Math.abs(dx) < 8) { best = dy > 0 ? Math.PI / 2 : -Math.PI / 2; bd = Math.abs(dx); continue; }
@@ -106,7 +106,7 @@ function updateSquirt(dt) {
     const hit = targets.find(q => Math.abs(q.x - j.x) < q.r && hypot(q.x - j.x, q.y - j.y) < q.r && (q.under === undefined || q.under === j.under));
     let gone = j.t > (j.under ? 0.75 : 3) || (hit && hit.fn(j) !== false), wetSpot = !!hit;
     const f = floorAt(j.x), c = ceilAt(j.x), s = surfaceY(j.x), water = f > s;
-    if (!gone && (j.y > f || j.y < c || poleHit(j) || catHit(j))) { gone = true; wetSpot = !j.under; }
+    if (!gone && (j.y > f || j.y < c || poleHit(j) || catHit(j) || birdHit(j))) { gone = true; wetSpot = !j.under; }
     if (!gone && !j.under && water && j.y > s && j.vy > 0) { gone = true; if (j.n % 5 === 0) part('ring', j.x, 0, 0, 0, 0.7, 12); if (j.n % 3 === 0) part('drop', j.x, s - 2, rand(-50, 50), -rand(50, 130), 0.5, 2); }
     if (!gone && j.under && j.y < s + 2) { gone = true; if (j.n % 6 === 0) part('ring', j.x, 0, 0, 0, 0.7, 14); }
     if (!gone) continue;
@@ -127,7 +127,7 @@ function wetTargets() {
     for (const b of bubbles) add(b.x, b.y, b.r + 5, () => { const i = bubbles.indexOf(b); if (i >= 0) { bubbles.splice(i, 1); sound.play('pop', 14 / (b.r + 4)); burst('bubble', b.x, b.y, 5, 70, 0.5, 2.5); bus.emit('pop'); } return false; }, true);
     for (const k of crystals) add(k.x, k.y, 34, () => ringCrystal(k), false);
     add(MILL.x, MILL.y, MILL.r * 0.75, () => { MILL.spin = Math.min(6, MILL.spin + 0.05); }, false);
-    seaTargets(add); deepTargets(add); skyTargets(add); damTargets(add); gardenTargets(add); itemTargets(add); poleTargets(add);
+    seaTargets(add); deepTargets(add); skyTargets(add); damTargets(add); gardenTargets(add); itemTargets(add); poleTargets(add); isleTargets(add); crackTargets(add); home2Targets(add); birdTargets(add); dutchTargets(add);
     if (!S.flags.lighthouse) add(LAMP.x, LAMP.y, LAMP.r, washLamp, false);
   } else if (isBuilt('hearth') && !(G.doused > 0)) add(BUILD.hearth.x, HUBERT.floor - 26, 26, () => {
     if ((G.hearthWet = (G.hearthWet || 0) + 1) < 8) return true;
@@ -135,7 +135,7 @@ function wetTargets() {
     for (let i = 0; i < 14; i++) part('steam', BUILD.hearth.x + rand(-20, 20), HUBERT.floor - 34, rand(-14, 14), -rand(30, 70), 2.4, rand(9, 17), '#ffffff');
   });
   if (otter.x < -60 && isBuilt('chimes')) add(BUILD.chimes.x, HUBERT.floor - 190, 34, () => { if (G.chime <= 0) { G.chime = 1; sound.play('chime'); } });
-  for (const id in FRIENDS) { if (id === 'juni' && !juniHere()) continue; const p = friendPos(id), h = { juni: juni.mode === 'land' ? 30 : 2, rocco: 42, hector: 70, pip: 22, mabel: 30, tobias: 28, bruno: 42, luma: 0, hazel: 22, millie: 24, clement: 18, nori: 8, ollie: 45, percy: 35, wilma: 20, greta: 0, wolke: 28, edda: 45 }[id] ?? FRIENDS[id].h; add(p.x, p.y - h, id === 'wilma' ? 130 : id === 'greta' ? 52 : h > 40 ? 36 : 28, () => soakFriend(id, p, h), id === 'greta' || p.x > CAVERN.a); }
+  for (const id in FRIENDS) { if (id === 'juni' && !juniHere()) continue; const p = friendPos(id), h = { juni: juni.mode === 'land' ? 30 : 2, rocco: 42, hector: 70, pip: 22, mabel: 30, tobias: 28, bruno: 42, luma: 0, hazel: 22, millie: 24, clement: 18, nori: 8, ollie: 45, percy: 35, wilma: 20, greta: 0, wolke: 28, edda: 45 }[id] ?? FRIENDS[id].h; add(p.x, p.y - h, id === 'wilma' ? 130 : id === 'greta' ? 52 : h > 40 ? 36 : 28, () => soakFriend(id, p, h), id === 'greta' || underMount(p.x)); }
   return out;
 }
 function waterBud(b) {

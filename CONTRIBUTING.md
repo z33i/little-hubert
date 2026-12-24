@@ -6,7 +6,7 @@ Ideas, drawings, new favours and bug fixes are all welcome.
 
 You need a browser and a text editor, on any computer. Open `web/index.html` in the browser, change something in `web/`, and reload the page. The browser keeps its own save, separate from the installed game.
 
-The table in the [README](README.md) says which file does what. The game is plain JavaScript with no libraries, and please keep it that way.
+The table in the [README](README.md) says which file does what, and [docs/STRUCTURE.md](docs/STRUCTURE.md) explains how the code fits together and how to add a new region. The game is plain JavaScript with no libraries, and please keep it that way.
 
 ## Send a change
 

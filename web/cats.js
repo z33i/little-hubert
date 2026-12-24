@@ -6,7 +6,7 @@
 const CATZ = { id: 'cats', name: 'Cat Kingdom', a: 10700, b: 14300 };
 const catY = x => -2200 - 16 * Math.sin((x - CATZ.a) * 0.0019) - 7 * Math.sin(x * 0.0061 + 2);
 const CATPLATS = [{ x: (CATZ.a + CATZ.b) / 2, y: -2200, w: CATZ.b - CATZ.a, type: 'cats', sky: true, hump: 0, k: 0 }];
-const overCats = (x, y) => x > 10000 && x < 15000 && y < SKYLINE;
+const overCats = (x, y) => x > 10000 && x < CATZ.b + 200 && y < SKYLINE; // past that is the bridge to the Duck and Hen Kingdom
 const atCats = () => overCats(otter.x, otter.y);
 const catsHere = () => smooth(9800, 10500, G.cam.x) * smooth(15200, 14500, G.cam.x) * smooth(-1500, -1900, G.cam.y);
 const catHit = j => j.y < SKYLINE && j.x > CATZ.a && j.x < CATZ.b && j.y > catY(j.x);
@@ -109,7 +109,7 @@ MORE_HINTS.push(
 const catNews = id => { const tr = trackOf(id), q = questOf(tr); return !S.met[id] || !!(q && (questReady(tr) || !S.active[tr])); };
 
 // ================================ Bambi: chicken, and then pets. Then more chicken.
-const bambi = { want: 0, pet: 0, eat: 0, nag: 3 };
+const bambi = { want: 0, pet: 0, eat: 0, nag: 3, sleepy: false, walk: 0, step: 0 };
 const PETLINES = ['Prrrrrrr.', 'More. Later. No, now.', 'Behind the ears. Yes. There.', 'You may stop. I did not say stop.', 'Acceptable.'];
 const NAG = ['Mrrp? Pet me.', 'Pet. Me.', 'I am right here. Unpetted.', 'Chicken? No? Then pets.', 'Hello? Cat over here.'];
 const SMELL = ['Is that chicken? I smell chicken.', 'CHICKEN. Bring it here.', 'I know you have chicken. I can hear it.'];
@@ -131,8 +131,60 @@ function swapChicken() {
   UI.dirty = true; saveGame();
 }
 
+// ---- Bambi's lap. After chicken or pets she gets sleepy and follows you until you lie down. Then she sleeps on you all day.
+const LAPDAY = 0.42, NAPAT = 3.4; // how much of a day she sleeps; when the kneading is over
+const lap = { on: false, t: 0, slept: 0, x0: 0, y0: 0, stroke: 0, purr: 0, knead: false };
+const YAWN = ['Mrrraawn. Lap time.', 'I have decided you are a bed.', 'Lie down. I will do the rest.', 'Full. Sleepy. Lap. In that order.'];
+const LAPNAG = ['Lap. Lap. LAP.', 'Why are you still standing?', 'Beds do not walk away.', 'I am following you. Lie down already.', 'Mrrp. Lap?'];
+const DREAMS = ['Mrrm... chicken...', 'Prrrrrr...', '...no, MY cushion...', 'Zzz... bird... zzz...', '...more pets... later...'];
+const lapOK = () => (S.quests.bambi || 0) >= 2, asleepOnYou = () => lap.on && lap.t > NAPAT;
+const bambiHome = () => { const f = FRIENDS.bambi; f.x = CUSHION.x; f.y = catY(CUSHION.x) - 30; bambi.walk = 0; };
+function getSleepy() { if (!lapOK() || lap.on) return; bambi.sleepy = true; bambi.nag = 6; const p = friendPos('bambi'); meow(1, 0.05); floatText(p.x, p.y - 80, pick(YAWN)); UI.dirty = true; }
+const bellyAt = () => [otter.x - otter.face * 3, otter.y - 23];
+function offerLap() {
+  const o = otter, f = FRIENDS.bambi; Object.assign(lap, { on: true, t: 0, slept: 0, x0: f.x, y0: f.y, stroke: 0, purr: 0, knead: false }); bambi.sleepy = false; bambi.walk = 0;
+  setMode('nap'); Object.assign(o, { lap: true, floating: 1, vx: 0, vy: 0, face: f.x > o.x ? -1 : 1 }); meow(1.2, 0.05); floatText(f.x, f.y - 80, pick(['Finally.', 'Good. Stay.', 'Hold still.'])); sound.play('pickup', 0.7); UI.dirty = true;
+}
+function strokeBambi() {
+  if (!asleepOnYou() || lap.stroke > 0) return; lap.stroke = 1.6; lap.purr = 3; purr(); const [x, y] = bellyAt(); burst('heart', x, y - 30, 4, 40, 1.6, 7, '#e88d8d'); otter.joy = 1.5;
+  floatText(x, y - 60, pick(['Prrrrrrrrr.', 'Mmh. Behind the ears.', 'Do not stop. Do not wake me.'])); bus.emit('pet');
+}
+function getUp(quiet) {
+  const o = otter, f = FRIENDS.bambi, slept = lap.t > NAPAT; lap.on = false; o.lap = false; if (o.mode === 'nap') setMode('land');
+  if (quiet) { bambi.sleepy = false; return bambiHome(); }
+  f.x = clamp(o.x + o.face * 40, CATZ.a + 70, CATZ.b - 70); f.y = catY(f.x); bambi.sleepy = true; bambi.nag = 5; meow(0.9, 0.08); o.squash = 0.2;
+  floatText(f.x, f.y - 80, pick(slept ? ['MRRRAOW! I was SLEEPING on that!', 'Unacceptable. Lie back down.', 'The bed moved. Beds do not move.'] : ['Where are you going? I was not even done kneading.', 'Hey! I was getting comfy!'])); UI.dirty = true;
+}
+function wakeUp() {
+  const o = otter, f = FRIENDS.bambi; lap.on = false; o.lap = false; setMode('land'); f.x = clamp(o.x + o.face * 42, CATZ.a + 70, CATZ.b - 70); f.y = catY(f.x);
+  Object.assign(bambi, { sleepy: false, want: rand(40, 60), nag: 8 }); o.joy = 2.4; meow(1.15); burst('heart', f.x, f.y - 40, 8, 60, 1.8, 8, '#e88d8d');
+  floatText(f.x, f.y - 84, pick(['What a lovely day. You may go now.', 'Good bed. Very good bed. Same time tomorrow.', 'I slept all day. It was exhausting.']));
+  S.cats.laps = (S.cats.laps || 0) + 1; if (S.cats.lapDay !== S.day) { S.cats.lapDay = S.day; give('shell', 4, f.x, f.y - 60); }
+  bus.emit('bambilap'); UI.dirty = true; saveGame();
+}
+function updateLap(dt) {
+  const o = otter, f = FRIENDS.bambi; lap.t += dt; lap.stroke -= dt;
+  if (o.mode !== 'nap' || !o.lap) return getUp(true); // a new river, or something else moved the otter
+  [f.x, f.y] = bellyAt(); if (lap.t > 0.6 && (input.x || input.y || input.jump)) return getUp(false);
+  if (lap.t > 1 && !lap.knead) { lap.knead = true; floatText(f.x, f.y - 50, 'Knead, knead, knead...'); }
+  if (lap.t < NAPAT) return;
+  lap.slept += dt * 10 / DAY_LENGTH; S.time += dt * 9 / DAY_LENGTH; // the day goes by while she sleeps
+  if ((lap.purr -= dt) < 0) { lap.purr = rand(2.4, 3.4); purr(); }
+  if (Math.random() < dt * 0.8) part('zzz', f.x - o.face * 12, f.y - 22, -o.face * 8, -20, 2.6, 12, '#fff6df'); if (Math.random() < dt * 0.1) floatText(f.x, f.y - 56, pick(DREAMS));
+  if (lap.slept >= LAPDAY) wakeUp();
+}
+function updateBambi(dt) {
+  if (lap.on) return updateLap(dt); const o = otter, f = FRIENDS.bambi, home = CUSHION.x;
+  if (!catsHere()) return bambiHome();
+  const follow = bambi.sleepy && atCats() && o.mode === 'land' && !UI.talkState && !G.party && !catNews('bambi') && bambi.pet <= 0 && bambi.eat <= 0;
+  let tx = home; if (follow) tx = Math.abs(f.x - o.x) < 64 ? f.x : clamp(o.x + (f.x < o.x ? -1 : 1) * 48, CATZ.a + 70, CATZ.b - 70);
+  const dx = tx - f.x, v = Math.min(Math.abs(dx), dt * (follow ? 150 : 90)); bambi.walk = Math.abs(dx) > 1 ? Math.sign(dx) : 0; f.x += bambi.walk * v; bambi.step = (bambi.step || 0) + v * 0.13;
+  f.y = damp(f.y, Math.abs(f.x - home) < 30 ? catY(home) - 30 : catY(f.x), 12, dt);
+  if (follow && (bambi.nag -= dt) < 0) { bambi.nag = rand(6, 9); meow(1.1, 0.05); floatText(f.x, f.y - 80, pick(LAPNAG)); }
+}
+
 // ================================ Nemo: up, please
-const carry = { on: false, cool: 0, d: 0, said: 0, lastX: 0, seen: [] };
+const carry = { on: false, cool: 0, d: 0, said: 0, lastX: 0, seen: [], sniffed: [] };
 const NEMOUP = ['Up! Yes! Up!', 'Hooray, a ride!', 'Mrrrow! Higher!'];
 const NEMODOWN = ['Again later?', 'That was the best walk of my life. So far.', 'Thank you, horse. I mean otter.'];
 const NEMOTALK = ['Wheee. Are we flying?', 'I can see everything from up here. Mostly your ears.', 'Left is the side with the tail, right?', 'You are a very good horse.', 'I forgot where we are going. It is fine. I like it.', 'Is this how birds feel?', 'You smell like fish. I like fish.', 'Faster! No. Slower. No. This is good.', 'Hello down there, ground!'];
@@ -145,7 +197,7 @@ const NEMOSPOTS = [
 ];
 const nemoHome = () => { FRIENDS.nemo.x = NEMOBOX.x - 56; FRIENDS.nemo.y = catY(NEMOBOX.x - 56); };
 function pickNemo() {
-  if (G.locked) return; carry.on = true; carry.lastX = otter.x; carry.said = 3; carry.seen = []; S.met.nemo = true; S.flags.carried = true;
+  if (G.locked) return; carry.on = true; carry.lastX = otter.x; carry.said = 3; carry.seen = []; carry.sniffed = []; sniff.s = null; sniff.still = 0; S.met.nemo = true; S.flags.carried = true;
   meow(1.3, 0.06); sound.play('pickup', 0.8); otter.joy = 1.5; floatText(otter.x, otter.y - 104, pick(NEMOUP)); UI.dirty = true;
 }
 function dropNemo(quiet) {
@@ -153,13 +205,56 @@ function dropNemo(quiet) {
   if (!quiet) { floatText(f.x, f.y - 70, pick(NEMODOWN)); meow(1.3, 0.05); } UI.dirty = true;
 }
 
+// ---- Nemo sniffs things while you carry him. Stand still next to something, or press E.
+const SNIFFS = [
+  { id: 'winch', x: 10800, name: 'the winch', line: 'Rope, and Inky. Inky smells like hard work. I would not know.' },
+  { id: 'cream', x: () => CATFOLK[1].x, name: 'Cream', line: 'Cream smells like cream. Is that why she is called Cream?' },
+  { id: 'kitchen', x: KITCHEN.x, name: 'the kitchen door', line: 'Chicken. Yesterday’s chicken. Still very good chicken.' },
+  { id: 'lamp', x: 11600, name: 'the lamp', line: 'Warm! It smells like a sunny windowsill.' },
+  { id: 'bambi', x: () => FRIENDS.bambi.x, name: 'Bambi', line: 'She smells like grumpy. I love it.', who: 'Do NOT sniff me.' },
+  { id: 'butterfly', x: 12080, name: 'the butterfly', line: 'Ah... ah... ACHOO! The butterfly started it.', sneeze: true },
+  { id: 'fountain', x: FOUNT.x, name: 'the fountain', line: 'It smells of wet. I sniffed again. Still wet.' },
+  { id: 'smoke', x: 12450, name: 'Smoke', line: 'Smoke smells like a fresh lick. Do I smell like a fresh lick?' },
+  { id: 'king', x: THRONE.x, name: 'the King', line: 'The King smells of velvet and very old naps.' },
+  { id: 'yarn', x: () => CATFOLK[4].ball, name: 'the ball of yarn', line: 'Wool. And a bit of Patch. Mostly wool.' },
+  { id: 'box', x: NEMOBOX.x, name: 'his box', line: 'My box! It smells like me. I smell really nice.' },
+  { id: 'inky', x: 13690, name: 'the other box', line: 'There is somebody in there. It smells like Inky. Inky, is that you?' },
+  { id: 'curl', x: 13960, name: 'the sleeping cat', line: 'Shhh. She smells asleep.' },
+  { id: 'wind', x: LOOKOUT.x, name: 'the wind', line: 'Up here the wind smells of river. And of far away.' },
+];
+const EAR = { id: 'ear' }, sniffX = s => (typeof s.x === 'function' ? s.x() : s.x), SNIFFT = 1.9;
+const sniff = { s: null, t: 0, dir: 1, still: 0, blip: 0 };
+const nearSniff = () => SNIFFS.find(s => Math.abs(sniffX(s) - otter.x) < 60 && !carry.sniffed.includes(s.id) && !(s.id === 'bambi' && lap.on));
+function startSniff(s) { const o = otter; if (sniff.s) return; Object.assign(sniff, { s, t: SNIFFT, still: 0, blip: 0 }); if (s !== EAR) { const d = Math.sign(sniffX(s) - o.x); if (d) o.face = d; } }
+const nemoNose = (l = 1) => [otter.x + otter.face * (25 + l * 11), otter.y - 39 + l * 5];
+function sniffed() {
+  const o = otter, s = sniff.s; sniff.s = null; meow(1.35, 0.04);
+  if (s === EAR) return floatText(o.x, o.y - 104, cookieJar() && Math.random() < 0.5 ? 'Your pocket smells of crackers. Are crackers for cats?' : pick(['Your ear smells like river.', 'Sniff. You smell like fish. I like fish.', 'Your whiskers tickle my nose. Hehe.', 'You smell like... you! I knew it.']));
+  carry.sniffed.push(s.id); carry.said = Math.max(carry.said, 5);
+  if (s.sneeze) { const [x, y] = nemoNose(); sound.hiss(0.22, 1700, 0.3); burst('drop', x, y, 10, 90, 0.6, 2.4); o.squash = 0.25; }
+  if (s.who) { const f = FRIENDS.bambi; meow(0.85, 0.07); floatText(f.x, f.y - 84, s.who); }
+  floatText(o.x, o.y - 104, s.line); bus.emit('nemosniff', { id: s.id });
+  const seen = (S.cats.sniffed = S.cats.sniffed || []); if (seen.includes(s.id)) return; seen.push(s.id); give('shell', 1, o.x, o.y - 70);
+  if (seen.length === SNIFFS.length) { give('shell', 12); give('pearl', 2); UI.toast('Nemo has sniffed the whole kingdom', 'Every single thing. His nose is very proud. 12 shells and 2 pearls.', 'heart'); }
+  saveGame();
+}
+function updateSniff(dt) {
+  const o = otter; if (UI.talkState) return; sniff.still = Math.abs(o.vx) < 14 && o.mode === 'land' ? sniff.still + dt : 0;
+  if (sniff.s) {
+    sniff.t -= dt; const [x, y] = nemoNose(); if ((sniff.blip -= dt) < 0) { sniff.blip = 0.3; sound.hiss(0.05, 2400, 0.1); part('steam', x, y, o.face * 14, -10, 0.5, 3.4, '#ffffff'); }
+    if (sniff.t <= 0) sniffed(); return;
+  }
+  const s = nearSniff(); if (s && sniff.still > 0.9) startSniff(s); else if (!s && sniff.still > 7) startSniff(EAR);
+}
+
 function catNear() {
-  const o = otter, out = []; if (o.mode === 'ride' || o.x < -60) return null;
+  const o = otter, out = []; if (lap.on) return [-100, { key: asleepOnYou() ? 'stroke' : 'still', label: asleepOnYou() ? 'Stroke her ears' : 'Hold still...', act: strokeBambi }];
+  if (o.mode === 'ride' || o.x < -60) return null;
   { const d = hypot(basket.x - o.x, (basket.y - 24 - o.y) * 0.6); if (d < 92 && (S.flags.basketSeen || basket.at === 'cats')) out.push([d, { key: 'lift' + basket.at, label: basket.at === 'river' ? 'Climb into the basket' : 'Ride the basket down to the river', act: boardLift }]); }
   if (carry.on) out.push([-1, { key: 'drop', label: 'Put Nemo down', act: () => dropNemo(false) }]);
   else if (atCats() && o.mode === 'land') {
     { const p = friendPos('nemo'), d = hypot(p.x - o.x, (p.y - o.y) * 0.7); if (d < 95 && carry.cool <= 0 && !catNews('nemo')) out.push([d * 0.3, { key: 'carry', label: 'Pick up Nemo', act: pickNemo }]); }
-    { const p = friendPos('bambi'), d = hypot(p.x - o.x, (p.y - o.y) * 0.7); if (d < 95 && bambi.pet <= 0 && !catNews('bambi')) { if (haveRes('chicken')) out.push([d * 0.3, { key: 'feed', label: 'Give Bambi fresh chicken', act: feedBambi }]); else if (bambi.want <= 0) out.push([d * 0.3, { key: 'pet', label: 'Pet Bambi', act: petBambi }]); } }
+    { const p = friendPos('bambi'), d = hypot(p.x - o.x, (p.y - o.y) * 0.7); if (d < 95 && bambi.pet <= 0 && !catNews('bambi')) { if (haveRes('chicken')) out.push([d * 0.3, { key: 'feed', label: 'Give Bambi fresh chicken', act: feedBambi }]); else if (bambi.sleepy) out.push([d * 0.3, { key: 'lap', label: 'Lie down so Bambi can sleep on you', act: offerLap }]); else if (bambi.want <= 0) out.push([d * 0.3, { key: 'pet', label: 'Pet Bambi', act: petBambi }]); } }
     if (S.met.saffron) { const d = Math.abs(o.x - COUNTER); if (d < 56) { const n = chickenPrice(); out.push([d * 0.5, { key: 'swap' + n, label: 'Swap fish for fresh chicken', cost: { fish: n }, act: swapChicken }]); } }
   }
   return out.sort((a, b) => a[0] - b[0])[0] || null;
@@ -181,17 +276,17 @@ function updateCats(dt) {
   }
   if (G.title) return;
   if (!S.flags.basketSeen && !G.locked && !UI.open && !UI.talkState && o.x > 0 && o.y > -900 && Math.abs(o.x - basket.x) < 520) { S.flags.basketSeen = true; meow(1, 0.05); UI.toast('A basket on a long rope', 'It hangs over Blossom Bank, with a little sign that says CATS. Somebody up there is purring.', 'heart'); }
-  bambi.want -= dt; bambi.eat = Math.max(0, bambi.eat - dt); carry.cool -= dt; fountT -= dt;
+  const ate = bambi.eat > 0; bambi.want -= dt; bambi.eat = Math.max(0, bambi.eat - dt); carry.cool -= dt; fountT -= dt; if (ate && !bambi.eat) getSleepy(); updateBambi(dt);
   if (bambi.pet > 0) {
     bambi.pet -= dt; const p = friendPos('bambi'); if (Math.random() < dt * 4) part('heart', p.x + rand(-14, 14), p.y - 40, rand(-20, 20), -rand(30, 60), 1.2, 7, '#e88d8d');
-    if (bambi.pet <= 0) { G.locked = false; bambi.want = rand(12, 18); bambi.nag = 4; floatText(p.x, p.y - 80, pick(PETLINES)); UI.dirty = true; }
+    if (bambi.pet <= 0) { G.locked = false; bambi.want = rand(12, 18); bambi.nag = 4; if (lapOK() && Math.random() < 0.5) getSleepy(); else floatText(p.x, p.y - 80, pick(PETLINES)); UI.dirty = true; }
   }
   if (carry.on) {
     if (!atCats() || o.mode === 'ride' || o.mode === 'swim' || o.mode === 'fly' || G.party) { carry.on = false; nemoHome(); } else {
       const f = FRIENDS.nemo, step = Math.abs(o.x - carry.lastX); f.x = o.x; f.y = o.y; carry.lastX = o.x;
       if (step > 0.2 && step < 40) { bus.emit('nemowalk', { dt }); carry.d += step; if (carry.d > 150) { carry.d -= 150; bus.emit('nemostroll'); } }
       if ((carry.said -= dt) < 0) { carry.said = rand(6, 9); floatText(o.x, o.y - 104, pick(NEMOTALK)); }
-      const hunt = S.active.nemo && !S.quests.nemo;
+      updateSniff(dt); const hunt = S.active.nemo && !S.quests.nemo;
       for (const s of NEMOSPOTS) if (Math.abs(o.x - s.x) < 70 && !carry.seen.includes(s.id)) {
         carry.seen.push(s.id); carry.said = 4; floatText(o.x, o.y - 104, s.line);
         if (hunt && !S.cats.spots.includes(s.id)) { S.cats.spots.push(s.id); sound.play('chime'); burst('spark', s.x, catY(s.x) - 150, 14, 100, 1.1, 4, '#ffe2a0'); bus.emit('nemospot'); saveGame(); }
@@ -199,9 +294,9 @@ function updateCats(dt) {
     }
   }
   if (!overCats(G.cam.x, G.cam.y)) return;
-  if (atCats() && o.mode !== 'ride' && o.mode !== 'fly') { const a = CATZ.a + 60, b = CATZ.b - 60; if (o.x < a || o.x > b) { o.x = clamp(o.x, a, b); o.vx = 0; } } // the walls
+  if (atCats() && o.mode !== 'ride' && o.mode !== 'fly') { const a = CATZ.a + 60, b = S.flags.birdbridge ? 1e9 : CATZ.b - 60; if (o.x < a || o.x > b) { o.x = clamp(o.x, a, b); o.vx = 0; } } // the walls
   if (o.mode === 'land' && Math.abs(o.x - FOUNT.x) < 80 && o.water < 1) { if (o.water < 0.6 && fountT < 0) { fountT = 3; floatText(o.x, o.y - 88, 'Cheeks full again'); sound.play('pickup', 1.2); } o.water = Math.min(1, o.water + dt * 2); }
-  if (S.met.bambi && bambi.want <= 0 && bambi.pet <= 0 && !G.locked && !UI.talkState && !catNews('bambi')) { const p = friendPos('bambi'); if (Math.abs(p.x - o.x) < 320 && (bambi.nag -= dt) < 0) { bambi.nag = rand(7, 10); meow(1.1, 0.04); floatText(p.x, p.y - 80, pick(haveRes('chicken') ? SMELL : NAG)); } }
+  if (S.met.bambi && !bambi.sleepy && !lap.on && bambi.want <= 0 && bambi.pet <= 0 && !G.locked && !UI.talkState && !catNews('bambi')) { const p = friendPos('bambi'); if (Math.abs(p.x - o.x) < 320 && (bambi.nag -= dt) < 0) { bambi.nag = rand(7, 10); meow(1.1, 0.04); floatText(p.x, p.y - 80, pick(haveRes('chicken') ? SMELL : NAG)); } }
   for (const f of CATFOLK) {
     if (f.kind === 'stroll') { if ((f.wait -= dt) > 0) continue; f.x += f.dir * f.v * dt; if (f.x > f.b || f.x < f.a) { f.x = clamp(f.x, f.a, f.b); f.dir *= -1; f.wait = rand(1.5, 4); } }
     if (f.kind === 'yarn') { f.ball = lerp(f.a, f.b, 0.5 + 0.5 * Math.sin(G.t * 0.5)); f.dir = Math.cos(G.t * 0.5) >= 0 ? 1 : -1; f.x = f.ball - f.dir * 30; }
@@ -267,14 +362,17 @@ function drawCat(c, t, k, o = {}) { // paws on 0,0, looking right
 function drawCatFriend(c, id, t, talk) {
   const k = CATCOL[id], o = { talk, blink: Math.sin(t * 0.9 + id.length * 1.7) > 0.985, seed: id.length };
   if (id === 'nemo') { if (carry.on) return; c.scale(0.9, 0.9); return drawCat(c, t, k, { ...o, derp: true, blep: talk <= 0 && Math.sin(t * 0.45) > 0.2, tilt: Math.sin(t * 0.8) * 0.12 }); }
+  if (id === 'bambi' && lap.on) return;
+  if (id === 'bambi' && bambi.walk) { c.scale((otter.x < FRIENDS.bambi.x ? -1 : 1) * bambi.walk * 0.92, 0.92); return drawCat(c, t, k, { ...o, pose: 'walk', walk: bambi.step }); }
   if (id === 'bambi') { c.scale(0.92, 0.92); const pet = bambi.pet > 0, eat = bambi.eat > 0; if (eat) drawDrumstick(c, 26, -2, 0.85, 0.3); return drawCat(c, t, k, { ...o, pose: pet || eat || bambi.want > 0 ? 'loaf' : 'sit', happy: pet || eat, tilt: pet ? Math.sin(t * 6) * 0.16 : 0 }); }
   if (id === 'purrcival') { c.scale(1.3, 1.3); c.fillStyle = '#b8323c'; blob(c, [[-2, -46], [-20, -32], [-25, -2], [8, -1], [12, -28], [8, -44]]); c.fill(); return drawCat(c, t, k, { ...o, crown: true, sleep: kingNaps() }); }
   if (id === 'saffron') { c.scale(0.95, 0.95); drawCat(c, t, k, { ...o, chef: true }); c.fillStyle = '#d9534a'; c.beginPath(); c.moveTo(1, -29); c.lineTo(15, -29); c.lineTo(8, -21); c.closePath(); c.fill(); }
 }
 function drawCarried(c) { // Nemo, held in front like a big orange loaf
   if (!carry.on) return; const o = otter, moving = Math.abs(o.vx) > 14, bob = moving ? Math.abs(Math.cos(o.walk * 3.2)) * 3 : Math.sin(G.t * 2) * 0.7;
-  c.save(); c.translate(o.x, o.y + (o.hop || 0) - bob); c.scale(o.face, 1); c.translate(8, -21); c.rotate(-0.08); c.scale(0.84, 0.84);
-  drawCat(c, G.t, CATCOL.nemo, { pose: 'loaf', happy: Math.sin(G.t * 0.7) > -0.4, derp: true, blep: true, seed: 4, tilt: Math.sin(G.t * 3) * 0.06 }); c.restore();
+  const sn = sniff.s ? Math.min(1, (SNIFFT - sniff.t) * 4, sniff.t * 4) : 0, ear = sniff.s === EAR ? sn : 0, fw = ear ? 0 : sn || (!moving && nearSniff() ? 0.25 : 0), tw = sn ? Math.sin(G.t * 34) * 0.05 : 0;
+  c.save(); c.translate(o.x, o.y + (o.hop || 0) - bob); c.scale(o.face, 1); c.translate(8 + fw * 10 - ear * 3, -21 + fw * 4 - ear * 7); c.rotate(-0.08 + fw * 0.22 - ear * 0.62); c.scale(0.84, 0.84);
+  drawCat(c, G.t, CATCOL.nemo, { pose: 'loaf', happy: sn ? false : Math.sin(G.t * 0.7) > -0.4, derp: true, blep: !sn, seed: 4, tilt: Math.sin(G.t * 3) * 0.06 + tw }); c.restore();
   c.save(); c.translate(o.x, o.y + (o.hop || 0) - bob); c.scale(o.face, 1); fillEll(c, 1, -27, 4.8, 4, FUR.paw); fillEll(c, 18, -25, 4.8, 4, FUR.paw); c.restore();
 }
 
@@ -323,7 +421,7 @@ function drawCats(c, L, R, T, B) {
     for (let i = Math.floor(a / 60); i < b / 60; i++) { const x = i * 60 + hash(i) * 40; if (x > a && x < b) fillEll(c, x, catY(x) + 34 + hash(i + 2) * 80, 10 + hash(i + 4) * 16, 3.4, 'rgba(110,90,80,.16)'); }
   }
   atCat(c, L, R, THRONE.x, 270, drawCastle);
-  atCat(c, L, R, CATZ.a + 30, 50, c => drawWall(c)); atCat(c, L, R, CATZ.b - 30, 50, c => { c.scale(-1, 1); drawWall(c); });
+  atCat(c, L, R, CATZ.a + 30, 50, c => drawWall(c)); atCat(c, L, R, CATZ.b - 30, 50, c => { if (S.flags.birdbridge) return drawCatGate(c); c.scale(-1, 1); drawWall(c); });
   atCat(c, L, R, 10870, 90, drawCrane); atCat(c, L, R, KITCHEN.x, 170, drawKitchen); atCat(c, L, R, CUSHION.x, 110, drawCushionWall); atCat(c, L, R, FOUNT.x, 90, drawFountain);
   atCat(c, L, R, THRONE.x, 60, drawThrone); atCat(c, L, R, NEMOBOX.x, 70, drawNemoBox); atCat(c, L, R, LOOKOUT.x, 60, drawLookout); for (const x of CATLAMPS) atCat(c, L, R, x, 30, drawLamp);
   if (a < b) for (let i = Math.floor(a / 38); i < b / 38; i++) { const x = i * 38 + hash(i + 11) * 24, y = catY(x) + 3; if (x < a || x > b) continue; for (const d of [-3, 0, 3]) line(c, x + d, y, x + d * 1.8, y - 7 - hash(i + d + 20) * 5, '#6fae52', 1.8); if (hash(i + 3) > 0.72) fillEll(c, x + 5, y - 8, 2.4, 2.4, ['#ffd25e', '#f59ac0', '#ffffff', '#b98cff'][i % 4]); }
@@ -419,3 +517,28 @@ function catLights(lights, L, R) {
   for (const [x, dy] of [[THRONE.x, -182], [THRONE.x - 182, -235], [THRONE.x + 182, -235], [THRONE.x - 182, -135], [THRONE.x + 182, -135], [KITCHEN.x - 54, -86]]) add(x, dy, 80, 0.85, '#ffc766', 0.38);
   add(THRONE.x, -60, 190, 0.7, '#ffd9a0', 0.12); add(FOUNT.x, -30, 160, 0.5, '#cfeaff', 0.06); add(KITCHEN.x, -60, 220, 0.7, '#ffe6c4', 0.06);
 }
+
+function drawLap(c, o, t) { // the otter on his back, Bambi on his belly
+  const by = o.y - 12, bob = Math.sin(t * 1.4) * 2, k = CATCOL.bambi; c.save(); c.translate(0, by - (surfaceY(o.x) + 3)); drawFloat(c, o, t); c.restore();
+  if (lap.t < 0.8) { const u = smooth(0, 0.8, lap.t), [bx, bb] = bellyAt(), d = bx > lap.x0 ? 1 : -1; c.save(); c.translate(lerp(lap.x0, bx, u), lerp(lap.y0, bb, u) - Math.sin(u * Math.PI) * 54); c.scale(d * 0.92, 0.92); c.rotate(-0.3 + u * 0.5); drawCat(c, t, k, { pose: 'walk', walk: 1.2 }); c.restore(); return; }
+  c.save(); c.translate(o.x, by + bob); c.scale(-o.face, 1); c.translate(3, -10); c.scale(0.86, 0.86);
+  if (lap.t > NAPAT) drawCat(c, t, k, { pose: 'curl', seed: 3 }); else { c.translate(0, -Math.abs(Math.sin(t * 9)) * 1.6); drawCat(c, t, k, { pose: 'loaf', happy: true, seed: 3 }); }
+  c.restore(); c.save(); c.translate(o.x, by + bob); c.scale(-o.face, 1); fillEll(c, 15, -20 + (lap.stroke > 0 ? Math.sin(t * 10) * 3 : 0), 7.5, 3.6, FUR.paw, -0.7); c.restore();
+}
+QUESTS.bambi.push({ title: 'Let Bambi sleep on you all day', need: { event: 'bambilap', n: 1 }, onAsk: () => getSleepy(),
+  ask: ['Mrrrm. You are warm. You are soft. You are very flat when you lie down.', 'I have decided you are my bed. When I am sleepy, lie down. I will sleep until I am done. That takes all day.', 'If you get up early, I will know. I will always know.'],
+  done: ['That was the best sleep of my life. You barely moved. Good otter.', 'Here. I kept this under my cushion. Do not ask what else is under there.'], reward: { shell: 12, pearl: 2, text: 'You are Bambi’s favourite bed' } });
+QUESTS.nemo.push({ title: 'Let Nemo sniff 6 things', need: { event: 'nemosniff', n: 6 },
+  ask: ['I have a nose! Did you know? It is right here, on my face.', 'When you carry me, I want to sniff things. All the things. Stand still next to something and I do the rest.', 'Six smells! I will remember them. Probably.'],
+  done: ['Six smells! My nose is so happy it is running a bit.', 'Here. It smells like me. That is the best smell.'], reward: { shell: 8, pearl: 1, text: 'Nemo’s nose is very happy' } });
+SMALLTALK.bambi.push('I could sleep on you right now. I could sleep on you always.', 'A good bed does not move, does not talk and smells a little of fish. You are nearly perfect.');
+SMALLTALK.nemo.push('My nose knows things. I do not. But my nose does.', 'I sniffed a cloud once. Or a sheep. It was far away.');
+{ const list = [
+  { id: 'nemosniff', text: 'Let Nemo sniff 3 things', ev: 'nemosniff', n: 3, r: 2, when: () => S.met.nemo },
+  { id: 'bambilap', text: 'Let Bambi sleep on you until she wakes up', ev: 'bambilap', n: 1, r: 3, when: () => lapOK() },
+]; TASKS.push(...list); for (const t of list) TASK[t.id] = t; }
+MORE_HINTS.push(
+  { id: 'sniff', text: 'Nemo likes to sniff things. Stand still next to something while you carry him.', when: () => carry.on && !!nearSniff(), done: () => (S.cats.sniffed || []).length > 2 },
+  { id: 'lapwant', text: 'Bambi wants your lap. Stand next to her and press E to lie down.', when: () => bambi.sleepy && atCats() && !lap.on, done: () => (S.cats.laps || 0) > 0 },
+  { id: 'lap', text: 'Bambi is asleep on you. E strokes her ears. Moving gets you up, and she will not like that.', when: () => asleepOnYou(), done: () => (S.cats.laps || 0) > 0 },
+);

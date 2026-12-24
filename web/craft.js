@@ -23,6 +23,7 @@ const ITEMS = {
   jack: { name: 'Pumpkin lantern', kind: 'land', w: 36, cost: { pumpkin: 1, firefly: 1 }, text: 'Smiles all night. Pumpkins grow in the autumn garden.', box: [0, -14, 54], lamp: -14 },
   wheel: { name: 'Pinwheel', kind: 'land', w: 30, cost: { wood: 2, flower: 4 }, needs: 'recWheel', text: 'Give it a squirt and it spins like mad.', box: [0, -38, 88] },
   statue: { name: 'Otter statue', kind: 'land', w: 64, cost: { pebble: 14, crystal: 2 }, needs: 'recStatue', text: 'A very good likeness. Slightly taller than you.', box: [0, -38, 92] },
+  parasol: { name: 'Beach parasol', kind: 'land', w: 78, cost: { wood: 3, reed: 4, flower: 3 }, needs: 'recParasol', text: 'Shade for one otter and one cold coconut.', box: [0, -46, 112], colours: true },
   xmas: { name: 'Little Christmas tree', kind: 'land', w: 50, cost: { wood: 4, reed: 6, flower: 2 }, needs: 'recTree', text: 'Baubles, a star, and lights that twinkle all night.', box: [0, -46, 112], lamp: -44 },
 };
 const ITEM_IDS = Object.keys(ITEMS), KINDS = { float: ['On the water', 'the water'], bed: ['On the river bed', 'the river bed'], land: ['On the islands', 'dry land'] };
@@ -42,7 +43,7 @@ function craft(id) {
 
 // ---- Placing
 const KEEP = [ // places that belong to somebody or something already: from, to, kinds
-  [0, 150, 'float bed land'], [80, 400, 'float'], [GARDEN.x - 165, GARDEN.x + 165, 'float'], [8840, 9090, 'float bed land'], [DAM.x - 260, DAM.x + 130, 'float bed land'], [7280, 7510, 'float'], [6640, 6760, 'float'], [CAVERN.a, 99999, 'float'], [35200, 36200, 'bed'], [36700, 37020, 'bed'], [37490, 37960, 'bed'], [38730, 38960, 'bed'], [39200, 39760, 'bed'], [40280, 99999, 'bed'],
+  [0, 150, 'float bed land'], [80, 400, 'float'], [GARDEN.x - 165, GARDEN.x + 165, 'float'], [8840, 9090, 'float bed land'], [DAM.x - 260, DAM.x + 130, 'float bed land'], [7280, 7510, 'float'], [6640, 6760, 'float'], [CAVERN.a, WARM + 60, 'float'], [35200, 36200, 'bed'], [36700, 37020, 'bed'], [37490, 37960, 'bed'], [38730, 38960, 'bed'], [39200, 39760, 'bed'], [40280, 99999, 'bed'],
 ];
 function whyNot(id, x) {
   const k = ITEMS[id], g = groundY(x), r = k.w / 2;
@@ -81,7 +82,7 @@ function itemNear() {
   if (p.id === 'bench' && otter.mode === 'land') return as('Sit for an hour', () => sitDown(p));
   if (p.id === 'fire' && otter.mode === 'land') return as(fishTotal() ? 'Roast a fish (uses 1)' : 'Warm your paws', () => roast(p));
   if (p.id === 'bell') return as(`Change the note. It sings ${NOTENAMES[p.v % 8]}`, () => { p.v = (p.v + 1) % 8; ringBell(p); saveGame(); });
-  if (k.colours) return as('Change the light', () => { p.v = (p.v + 1) % 4; sound.play('pickup', 1.1); saveGame(); });
+  if (k.colours) return as(p.id === 'parasol' ? 'Change the colours' : 'Change the light', () => { p.v = (p.v + 1) % 4; sound.play('pickup', 1.1); saveGame(); });
   return null;
 }
 function ringBell(p) { const l = liveOf(p); l.cd = 0.7; l.lit = 1; sound.pluck(NOTES[p.v % 8] * 2, 0.2); sound.pluck(NOTES[p.v % 8] * 4, 0.05, 0.1); part('note', p.x, groundY(p.x) - 46, rand(-14, 14), -34, 1.8, 13, '#ffe2a0'); bus.emit('bell', { note: p.v % 8 }); }
@@ -118,7 +119,7 @@ const itemPic = id => pic('it-' + id, 84, 84, c => { const [x, y, sz] = ITEMS[id
 UI_PANELS.craft = () => ({
   head: ['Workshop', 'Make something, then put it in the river. X takes it back.'], cls: '',
   body: Object.keys(KINDS).map(kind => `<h3>${KINDS[kind][0]}</h3><div class="crafts">${ITEM_IDS.filter(id => ITEMS[id].kind === kind).map(id => {
-    const k = ITEMS[id], n = S.bag[id] || 0; if (!itemKnown(id)) return `<div class="craft locked"><img alt="" src="${itemPic(id)}"><div><b>${k.name}</b><p>${id === 'xmas' ? 'Santa has the plans. Help him with his presents first.' : id === 'statue' ? 'Percy drew the plans. He brings them to the festival of the sea.' : 'Rocco sells the plans, or look for them in a treasure.'}</p></div></div>`;
+    const k = ITEMS[id], n = S.bag[id] || 0; if (!itemKnown(id)) return `<div class="craft locked"><img alt="" src="${itemPic(id)}"><div><b>${k.name}</b><p>${id === 'xmas' ? 'Santa has the plans. Help him with his presents first.' : id === 'parasol' ? 'Mango the parrot has the plans.' : id === 'statue' ? 'Percy drew the plans. He brings them to the festival of the sea.' : 'Rocco sells the plans, or look for them in a treasure.'}</p></div></div>`;
     return `<div class="craft"><img alt="" src="${itemPic(id)}"><div><b>${k.name}</b><p>${k.text}</p>${costHtml(k.cost)}<div class="acts"><button class="go soft" data-craft="${id}" ${canAfford(k.cost) ? '' : 'disabled'}>Make one</button>${n ? `<button class="go" data-place="${id}">Place it${n > 1 ? ` (${n} left)` : ''}</button>` : ''}</div></div></div>`;
   }).join('')}</div>`).join('') + `<p class="note" style="margin-top:16px">${S.placed.length ? `${S.placed.length} of ${MAX_PLACED} things are out on the river.` : 'Nothing of yours stands in the river yet.'}</p>`,
 });
@@ -142,6 +143,7 @@ function drawItem(c, id, v, l, n, still) {
   else if (id === 'jack') drawPumpkin(c, 0, -13, 1.15, n * 0.5, true);
   else if (id === 'wheel') { line(c, 0, 2, 0, -56, m('#a5764e', '#3c4159'), 4.4); c.save(); c.translate(0, -56); c.rotate(l.a || 0); ['#e2725b', '#f2b84b', '#7fb6a4', '#c98ba6'].forEach((k, i) => { c.save(); c.rotate(i * Math.PI / 2); c.fillStyle = m(k, '#50507a'); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -27); c.quadraticCurveTo(19, -23, 15, -8); c.closePath(); c.fill(); c.restore(); }); fillEll(c, 0, 0, 3.6, 3.6, m('#fff3cf', '#9a9cc0')); c.restore(); }
   else if (id === 'xmas') drawLittleTree(c, t, n);
+  else if (id === 'parasol') drawParasol(c, t, n, v);
   else if (id === 'statue') { const a = m('#b1aa9d', '#4a5570'), b = m('#938c80', '#3b4560'), w = m('#cfc9bc', '#68738e'); rrect(c, -28, -13, 56, 15, 4); c.fillStyle = b; c.fill(); rrect(c, -22, -20, 44, 9, 3); c.fillStyle = a; c.fill(); fillEll(c, -18, -25, 15, 5, b, 0.2); fillEll(c, 0, -40, 14, 21, a); fillEll(c, 4, -38, 8.5, 16, w); fillEll(c, 2, -68, 13, 11, a); fillEll(c, 8, -64, 8, 6, w); fillEll(c, -6, -77, 3.6, 3.6, b); fillEll(c, 14, -67, 3, 2.3, '#5a564f'); fillEll(c, 6, -71, 1.8, 2.2, '#5a564f'); line(c, 8, -50, 18, -44, b, 6); line(c, -8, -50, -4, -38, b, 6); fillEll(c, 20, -47, 5.4, 4.6, '#8fd0c4'); fillEll(c, -10, -20, 9, 3, m('#7f9c62', '#35565a')); }
 }
 function drawPad(c, w, n) { fillEll(c, 0, 5, w, 8, mix('#4f7f45', '#223e4a', n)); c.fillStyle = mix('#7fb05c', '#325a56', n); c.beginPath(); c.ellipse(0, 2, w, 7, 0, 0.12, TAU - 0.22); c.lineTo(0, 2); c.fill(); c.strokeStyle = mix('#a3cc7a', '#47706a', n); c.lineWidth = 1.2; for (const a of [-2.6, -1.6, -0.7, 2.4, 1.4]) { c.beginPath(); c.moveTo(0, 2); c.lineTo(Math.cos(a) * w * 0.8, 2 + Math.sin(a) * 5); c.stroke(); } }

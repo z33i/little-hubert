@@ -24,6 +24,7 @@ A cozy otter game for Mac and Windows. Swim the river, catch fish, help the neig
 | P | camera; move the frame with the mouse or the arrow keys, Space takes the picture |
 | E | talk, build, place, use things |
 | B / J / Esc | build list / journal / menu |
+| N | cracker tin; N again eats the marked cracker, 1 to 7 pick a flavour |
 | G | end a party at home |
 | H | drift straight home |
 | Click on the map | drift to a place you already know |
@@ -40,7 +41,23 @@ Past the statue, a gate leads to the part of Otterlantis that never fell asleep:
 
 Rudolph and his sleigh hover over the Home Pool, right outside the cave, from the very first day. Press E to fly to the North Pole, high above Frost Bay. Santa, Rudolph and three elves need help: lost presents to find along the river, cherries, sleigh bells under the snow, toys to build, a giant tree to decorate, and wreaths to jump through. A little door in the calendar opens once a day. There is a Santa hat and a red nose for Hubert, and small Christmas trees for the workshop.
 
-A basket on a long rope hangs over Blossom Bank. Climb in and a black cat winches you up to the Cat Kingdom, a little castle on a mountain top. King Purrcival naps on his throne and Saffron runs the royal kitchen, where she swaps fresh chicken for fish. Bambi, a brown cat, always wants fresh chicken and always wants to be petted. Nemo, an orange cat who is not very bright but very nice, wants to be carried around: press E next to him to pick him up and E again to put him down. A fountain up there fills your cheeks.
+A basket on a long rope hangs over Blossom Bank. Climb in and a black cat winches you up to the Cat Kingdom, a little castle on a mountain top. King Purrcival naps on his throne and Saffron runs the royal kitchen, where she swaps fresh chicken for fish. Bambi, a brown cat, always wants fresh chicken and always wants to be petted. Nemo, an orange cat who is not very bright but very nice, wants to be carried around: press E next to him to pick him up and E again to put him down. While you carry him he sniffs everything; stand still next to something and he leans out for a good sniff. Bambi also wants to sleep on your lap all day. When she gets sleepy she follows you around until you lie down, then she kneads, curls up on your belly and sleeps while the day goes by. Get up early and she will tell you about it. A fountain up there fills your cheeks.
+
+Past Star Island a mountain closes off the sea. Tula, a giant sea turtle, floats in front of it. Wash the barnacles off her shell and she carries you around to the warm side: Turtle Strait, the Sunny Lagoon, Coconut Island and the big waves behind it. Squirt the palm trees to bring down coconuts, sit in the hot spring with Paco the capybara, teach Mango the parrot new sounds, find a bigger house for Shelby the hermit crab, and walk seven little turtles down to the sea. With Mango's wave board you can ride the waves: swim in front of one at the surface and hold ←.
+
+Behind the big waves lies Pirate Cove. Captain Tusk, a stranded walrus, needs his ship back. Bring wood, nail on the planks, find the four lost pieces and help him make a sail. Once the Salty Biscuit is launched you can climb aboard: ← and → to sail, Space for the coconut cannon, ↑ to shoot far and ↓ to shoot close.
+
+Hubert is crazy about rice crackers. Out on The Deep he smells them long before he sees them, and his nose leads him to Osen, an old tanuki with a floating rice farm. Osen's five favours teach you the whole thing: grow rice in three little paddies (squirt water on them with F), grind it at the Old Mill, then toast crackers on the grill and press E while the needle is in the golden part. A cracker eaten on his back gives Hubert the zoomies, and each flavour does something: sesame makes little fish follow him, seaweed lets him hold his breath four times as long, wasabi gives an enormous squirt and a red face, honey makes neighbours come over for a cuddle, coconut gives slow floaty jumps. Seeds grow between the reeds, wasabi by the Singing Falls, seaweed in the Kelp Forest, honey comes from the bees on Blossom Bank and coconuts from Coconut Island. The cracker tin stands in the cave. Now and then somebody steals one; follow the crumbs. Every neighbour has a favourite flavour, and Captain Tusk loads crackers into his cannon.
+
+Queen Perla has an old guest shell in the Pearl Quarter, built long ago for visitors with feet. Patch its cracks, then face the door and hold F to blow it full of air, and it becomes Hubert's second home. Inside it is dry and pearly, with round windows onto the city. Build a shell piano, a porthole seat to watch the sea, a kelp tea stove, a pearl rug, a jellyfish lamp, a coral garden that grows a pearl every morning, a hammock that Tam likes to borrow, a clam bed to sleep in, and a little sauna. Lie on the top bench, press E to throw water on the hot stones until you are toasty, then swim out into the sea for a cold dip. Press B inside to see what is left to build.
+
+Past the far end of the Cat Kingdom, a rope bridge leads to the Duck and Hen Kingdom, once King Purrcival's favour has it mended. Everybody there is crazy about four things: worms, fresh salad, cooked potato and oat flakes. Squirt the soil until a worm pokes out, water Clover's salad beds, dig potatoes and cook them in her kettle, and roll oats into flakes for Sir Waddles. Each bird craves a different food every day. Dot's ducklings live in a box on the heater in the nursery, and one of them keeps climbing out. Queen Henrietta waits in the Hen Palace for her feast.
+
+Past Pirate Cove the water turns grey and cool: this is the North Sea, with seals on a sandbank and wind turbines far out. A long dike with a red and white lighthouse closes it off, and behind it lies the IJsselmeer. On the polder of Marken, Femke the stork needs new sails for her windmill before it can grind flour again. Bram the sheepdog has runaway sheep to herd into the fold, and sheep to brush for wool. Kees the rabbit boils sugar beets into syrup and bakes stroopwafels (lay one on a cup of tea and wait). Oma Tineke the heron teaches you to make poffertjes: turn them when they are golden. In the little lighthouse at the tip lives Guus Meeuwis, a seagull with a guitar. Clean his lamp, find his five lost song sheets and build him a stage on the water.
+
+Next to the IJsselmeer lies Amsterdam: quays, grachten, leaning canal houses, bridges with bicycles, a station and a houseboat. Koos the coot wants the bikes fished out of the canals. Once the stage on the Prinsengracht is built, Guus gives a concert there in the evening, with three songs, lanterns, boats full of listeners and all his friends from the polder on the quays. Press E to sing along. After that he plays there every evening.
+
+Guus Meeuwis is an affectionate nod to the Dutch singer, drawn as a seagull because *meeuw* means gull. This is a fan cameo, and the game has nothing to do with him or his label. His songs in the game, words and music, were written for it.
 
 Bruno the beaver finally gets his dam, in three favours: tow three big logs to the stakes (E grabs a log), bring stones, reeds and wood, then plug five leaks. A little door in the dam keeps the river open. Behind it lies a pond with a lodge, two beaver kits and the Pond Tench.
 
@@ -56,7 +73,7 @@ Rocco the raccoon has a market boat that moves every two days. A floating garden
 
 Photos go into an album (12 at most) and, with a picture wall, onto the wall at home. An aquarium holds six of your own fish.
 
-Sixteen favourite stones are hidden in the world. The journal shows which ones you have, all your presents, and what your friends taught you.
+Eighteen favourite stones are hidden in the world. The journal shows which ones you have, all your presents, and what your friends taught you.
 
 The game saves by itself. You cannot lose: running out of breath only makes the otter bob up for air, and that can be switched off in the menu.
 
@@ -70,7 +87,7 @@ Run it again after a change to the game. It needs a Mac with Node.js and uses El
 
 ## Change it
 
-The game is plain JavaScript in `web/`, with no libraries. After a change, run `./build.sh` to rebuild the app. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes.
+The game is plain JavaScript in `web/`, with no libraries. After a change, run `./build.sh` to rebuild the app. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes, and [docs/STRUCTURE.md](docs/STRUCTURE.md) explains how the code fits together: load order, coordinates, saving, and how to add a new region.
 
 | File | What is inside |
 |------|----------------|
@@ -86,6 +103,13 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 | `web/merotters.js` | the Pearl Quarter, the Coral Palace and everybody who lives there |
 | `web/northpole.js` | the North Pole, the sleigh, Santa, Rudolph and the elves |
 | `web/cats.js` | the Cat Kingdom, the basket lift, Bambi, Nemo, King Purrcival and Saffron |
+| `web/island.js` | the warm sea, Tula the ferry, Coconut Island, the big waves |
+| `web/pirate.js` | Pirate Cove, Captain Tusk, building and sailing the ship |
+| `web/crackers.js` | rice crackers: Osen's farm, the grill, flavours, the cracker tin, the thief |
+| `web/shellhome.js` | Hubert's second home, the shell house in Otterlantis |
+| `web/birds.js` | the Duck and Hen Kingdom: its birds, foods, ducklings and pictures |
+| `web/ijssel.js` | the North Sea, the dike, the IJsselmeer and the polder of Marken: windmill, sheep, stroopwafels, poffertjes, Guus' lighthouse |
+| `web/amsterdam.js` | Amsterdam: quays, canals, bridges, Koos, the stage and Guus' concert |
 | `web/seasons.js` | the four seasons, ice, leaves, snow |
 | `web/visits.js` | daily routines, guests, festivals |
 | `web/juni.js` | Juni, the other otter |

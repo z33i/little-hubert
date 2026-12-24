@@ -2,7 +2,7 @@
 // The river: shape of the ground, water, platforms, things to gather, time and weather.
 // Units: y grows downward and 0 is the water surface. 100 units = 1 metre.
 
-const WORLD_R = 40600, LAND_END = 41200;
+const WORLD_R = 69700, LAND_END = 70300;
 const GROUND_PTS = [
   [0, 236], [200, 330], [700, 390], [1200, 330], [1500, 190], [1800, 150], [2000, 44], [2080, -30], [2260, -34], [2345, 44],
   [2600, 170], [2950, 210], [3300, 430], [3700, 400], [3850, 70], [3930, -28], [4130, -32], [4210, 60], [4450, 300], [4750, 700],
@@ -20,7 +20,15 @@ const GROUND_PTS = [
   // Where the sea falls away: midnight trench, then the sunken city in a cave under a mountain
   [29300, 560], [29750, 1350], [30150, 1820], [30550, 2300], [31000, 2780], [31450, 3010], [32000, 3060], [32700, 3030], [33400, 3080], [34100, 3040], [34800, 3070], [35500, 3030],
   // Past the statue: the pearl quarter and the coral palace
-  [36000, 3080], [36500, 3330], [37200, 3420], [38000, 3390], [38700, 3480], [39400, 3520], [40000, 3500], [40700, 3480], [41200, 3480],
+  [36000, 3080], [36500, 3330], [37200, 3420], [38000, 3390], [38700, 3480], [39400, 3520], [40000, 3500], [40700, 3480], [41300, 3480],
+  // The warm side of the mountain: turtle strait, sunny lagoon, coconut island, sunset drop
+  [41620, 420], [42300, 520], [42900, 430], [43250, 180], [43400, 50], [43470, -20], [43700, -27], [43780, 50], [43980, 170], [44600, 240], [45200, 200], [45700, 260], [46150, 120], [46300, 44], [46400, -14],
+  [46750, -32], [47050, -46], [47250, -36], [47400, -24], [47480, 40], [47560, 96], [47700, 96], [47780, 40], [47860, -26], [48100, -80], [48360, -132], [48620, -112], [48860, -62], [49060, -34], [49260, -14], [49350, 44],
+  [49600, 160], [50000, 300], [50400, 520], [50700, 760], [51000, 900], [51500, 940], [52000, 640], [52400, 260], [52620, 44], [52720, -18], [53000, -38], [53400, -46], [53700, -30], [53840, -14], [53930, 50], [54100, 220], [54700, 420], [55300, 540], // and the pirate cove
+  // Holland: the North Sea and its sandbank, the long dike, the IJsselmeer with the polder of Marken, then Amsterdam and its canals
+  [55900, 620], [56300, 540], [56480, 240], [56580, 60], [56650, -12], [56700, -18], [56960, -20], [57020, -12], [57090, 60], [57200, 260], [57400, 420], [57560, 330], [57660, 140], [57740, -20], [57820, -110], [57880, -134], [58320, -134], [58380, -110], [58460, -20], [58540, 60], [58660, 180], [58900, 240],
+  [59300, 270], [59800, 260], [60100, 200], [60250, 60], [60330, -20], [60380, -34], [61000, -36], [61700, -34], [62300, -36], [62660, -34], [62740, -20], [62820, 60], [62960, 200], [63300, 250], [63700, 270], [64100, 250], [64400, 160], [64520, 50], [64590, -20], [64630, -32],
+  [65700, -32], [65724, 14], [65744, 210], [66056, 210], [66076, 14], [66100, -32], [66900, -32], [66924, 14], [66944, 220], [67576, 220], [67596, 14], [67620, -32], [68400, -32], [68424, 14], [68444, 210], [68756, 210], [68776, 14], [68800, -32], [70300, -32],
 ];
 const GSTEP = 10;
 const groundArr = (() => {
@@ -47,6 +55,8 @@ const grottoCeil = x => -118 - 122 * Math.sqrt(Math.sin(Math.PI * clamp((x - GRO
 
 // ---- The cave of the sunken city, far below the sea
 const CAVERN = { a: 31600, b: 40600 };
+const WARM = 41700; // where the rock ends and the warm sea begins
+const underMount = x => x > CAVERN.a && x < WARM;
 function cavernCeil(x) {
   const e = smooth(CAVERN.b - 336, CAVERN.b, x);
   return lerp(2330, 2080, smooth(0, 546, x - CAVERN.a)) - 160 * smooth(36000, 37000, x) + Math.sin(x * 0.004) * 46 + Math.sin(x * 0.013) * 16 + e * e * 1100;
@@ -61,12 +71,12 @@ function roomCeil(r, x) {
   return HUBERT.floor - 138 - 190 * Math.pow(Math.sin(Math.PI * t), 0.38);
 }
 function floorAt(x) {
-  if (x >= 0) return x > WORLD_R ? -9999 : groundY(x);
+  if (x >= 0) return x > WORLD_R || (x > CAVERN.b && x < WARM + 36) ? -9999 : groundY(x);
   if (x > HUBERT.poolL) return HUBERT.tunnelFloor;
   return x > hubertLeft() + 14 ? HUBERT.floor : -9999;
 }
 function ceilAt(x) {
-  if (x > 0) return inGrotto(x) ? grottoCeil(x) : x > CAVERN.a ? cavernCeil(x) : -1e9;
+  if (x > 0) return inGrotto(x) ? grottoCeil(x) : underMount(x) ? cavernCeil(x) : -1e9;
   if (x > HUBERT.poolR) return HUBERT.tunnelTop;
   let c = 1e9;
   for (let i = 0; i < S.rooms; i++) if (x >= ROOMS[i].a && x <= ROOMS[i].b) c = Math.min(c, roomCeil(ROOMS[i], x));
@@ -76,7 +86,7 @@ function ceilAt(x) {
 function surfaceY(x) {
   if (x < 0) return Math.sin(x * 0.05 + G.t * 1.6) * 0.9;
   const fall = smooth(8300, 8900, x) * smooth(9500, 9060, x) * 3;
-  return Math.sin(x * 0.012 + G.t * 1.1) * 2.6 + Math.sin(x * 0.031 - G.t * 1.7) * (1.3 + fall);
+  return Math.sin(x * 0.012 + G.t * 1.1) * 2.6 + Math.sin(x * 0.031 - G.t * 1.7) * (1.3 + fall) - (x > 49000 ? swellY(x) : 0);
 }
 
 // ---- Places
@@ -100,10 +110,19 @@ const ZONES = [
   { id: 'city', name: 'Otterlantis', a: 31600, b: 35900 },
   { id: 'pearls', name: 'Pearl Quarter', a: 35900, b: 38500 },
   { id: 'palace', name: 'Coral Palace', a: 38500, b: 41200 },
+  { id: 'strait', name: 'Turtle Strait', a: 41200, b: 43900 },
+  { id: 'lagoon', name: 'Sunny Lagoon', a: 43900, b: 46300 },
+  { id: 'isle', name: 'Coconut Island', a: 46300, b: 49350 },
+  { id: 'drop', name: 'Sunset Waves', a: 49350, b: 51700 },
+  { id: 'cove', name: 'Pirate Cove', a: 51700, b: 55300 },
+  { id: 'northsea', name: 'North Sea', a: 55300, b: 57600 },
+  { id: 'dike', name: 'Afsluitdijk', a: 57600, b: 58800 },
+  { id: 'ijssel', name: 'IJsselmeer', a: 58800, b: 64500 },
+  { id: 'amsterdam', name: 'Amsterdam', a: 64500, b: 70300 },
 ];
 const zoneAt = x => (x < 0 ? { id: 'hubert', name: S.homeName } : ZONES.find(z => x >= z.a && x < z.b) || ZONES[ZONES.length - 1]);
 // Where you arrive when you drift to a place on the map
-const ARRIVE = { home: 300, reeds: 1620, lily: 3000, deep: 4900, bend: 6560, falls: 8050, grotto: 9210, blossom: 10560, garden: 12480, mill: 14570, bay: 16500, kelp: 18800, reef: 21150, frost: 23850, stars: 26300, trench: 29800, city: 31850, pearls: 36300, palace: 39180 };
+const ARRIVE = { home: 300, reeds: 1620, lily: 3000, deep: 4900, bend: 6560, falls: 8050, grotto: 9210, blossom: 10560, garden: 12480, mill: 14570, bay: 16500, kelp: 18800, reef: 21150, frost: 23850, stars: 26300, trench: 29800, city: 31850, pearls: 36300, palace: 39180, strait: 42350, lagoon: 44150, isle: 46260, drop: 49900, cove: 51960, northsea: 55700, dike: 57500, ijssel: 59600, amsterdam: 64400 };
 
 // ---- One-way platforms: land on top, swim up through them.
 const PADS = [3070, 3190, 3315, 3430, 3700, 3790];
@@ -235,7 +254,7 @@ function updateSky() {
   // The sea is bluer than the river, and frosty water is pale
   const sea = smooth(18300, 19700, G.cam.x), cold = smooth(22700, 24000, G.cam.x) * smooth(26600, 25600, G.cam.x), day = 1 - sky.night * 0.85;
   if (sea > 0) { sky.wt = mixArr(mixArr(sky.wt, '#45a5cc', sea * 0.75 * day), '#a5dbe8', cold * 0.55 * day); sky.wd = mixArr(sky.wd, '#15487a', sea * 0.7 * day); sky.hor = mixArr(sky.hor, '#e9f3f7', cold * 0.5 * day); }
-  poleSky();
+  poleSky(); warmSky(); dutchSky();
 }
 
 const DAY_LENGTH = 600; // seconds
@@ -256,7 +275,7 @@ function updateWorld(dt) {
     n.pop = Math.min(1, n.pop + dt * 1.5);
     if (n.type === 'wood') {
       n.x -= dt * 9; damCatch(n);
-      if (n.x < (n.sea ? 18640 : 120)) n.x = n.sea ? 28100 : 17500;
+      if (n.x < (n.lo || (n.sea ? 18640 : 120))) n.x = n.hi || (n.sea ? 28100 : 17500);
       if (groundY(n.x) < 25) n.x -= dt * 400; // slips past the islands
       n.y = surfaceY(n.x) + 1;
     }
@@ -273,7 +292,7 @@ function updateWorld(dt) {
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i];
     b.y -= (34 + b.r * 2.4) * dt; b.x += Math.sin(G.t * 2 + b.ph) * 12 * dt;
-    if (b.x > CAVERN.a && b.y < cavernCeil(b.x) + 4) bubbles.splice(i, 1); else if (b.y < surfaceY(b.x) + 3) { bubbles.splice(i, 1); part('ring', b.x, 0, 0, 0, 0.7, b.r * 1.6); }
+    if (underMount(b.x) && b.y < cavernCeil(b.x) + 4) bubbles.splice(i, 1); else if (b.y < surfaceY(b.x) + 3) { bubbles.splice(i, 1); part('ring', b.x, 0, 0, 0, 0.7, b.r * 1.6); }
   }
 
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -292,7 +311,7 @@ function updateWorld(dt) {
   }
   for (let i = floats.length - 1; i >= 0; i--) { floats[i].t += dt; if (floats[i].t > (floats[i].fish ? 2.8 : 1.9)) floats.splice(i, 1); }
 
-  updateBeyond(dt); updateSea(dt); updateDeep(dt); updateClouds(dt); updateDam(dt); updateSeasons(dt); updateVisits(dt); updateMarket(dt); updateGarden(dt); updateItems(dt); updatePole(dt); updateCats(dt);
+  updateBeyond(dt); updateSea(dt); updateDeep(dt); updateClouds(dt); updateDam(dt); updateSeasons(dt); updateVisits(dt); updateMarket(dt); updateGarden(dt); updateItems(dt); updatePole(dt); updateCats(dt); updateBirds(dt); updateDutch(dt); updateIsle(dt); updatePirate(dt); updateCrackers(dt); updateHome2(dt);
   // Ambience near the falls
   if (Math.abs(8960 - G.cam.x) < 1100 && Math.random() < dt * 30) {
     part('spark', rand(8880, 9030), rand(-10, 6), rand(-90, 20), -rand(20, 130), rand(0.6, 1.3), rand(2, 6), '#ffffff');

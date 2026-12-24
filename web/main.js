@@ -9,7 +9,7 @@ const G = {
 function freshState() {
   return {
     v: 1, homeName: 'Hubert’s home', day: 1, time: 0.32, rooms: 1, inv: {}, fish: {}, built: {}, quests: {}, active: {}, met: {}, zones: {}, flags: {}, perks: {}, strays: 0, hint: 0,
-    outfits: ['none'], outfit: 'none', stones: ['river'], stone: 'river', parts: [], city: [], pups: [], tablets: [], gifts: [], given: [], bells: [], advent: 0, cats: { fed: 0, spots: [] }, bparts: [], puffs: [], lambs: [], stars: [], logs: [], leaks: [], tasks: [{ id: 'swimout', p: 0 }, { id: 'firstfish', p: 0 }, { id: 'firstpebble', p: 0 }], recent: [],
+    outfits: ['none'], outfit: 'none', stones: ['river'], stone: 'river', parts: [], city: [], pups: [], tablets: [], gifts: [], given: [], bells: [], advent: 0, cats: { fed: 0, spots: [] }, home2: { air: 0, built: {}, visited: false }, birds: { fed: {}, beds: [0.6, 0.2, 0, 0.4], peek: 0, back: 0 }, dutch: { fold: 0, brush: { day: 0, n: 0 }, sheets: [], bikes: [], show: 0, strayDay: 0 }, ship: { planks: [], parts: [] }, crack: freshCrack(), isle: { barn: [], eggs: [], homes: [], words: [] }, bparts: [], puffs: [], lambs: [], stars: [], logs: [], leaks: [], tasks: [{ id: 'swimout', p: 0 }, { id: 'firstfish', p: 0 }, { id: 'firstpebble', p: 0 }], recent: [],
     
     season0: 1, season: -1, snowmen: [], fests: [], guestDay: 0, buddy: true, bought: [], garden: null, treasure: null, lastSpot: -1, dug: 0, bag: {}, placed: [], photos: [], hung: [], photoN: 0, tank: [],
     stats: { tasks: 0, favours: 0, friends: 0, shells: 0, pearls: 0, out: false }, opt: { music: 0.6, sfx: 0.8, breath: true, saver: false },
@@ -34,7 +34,7 @@ function loadGame() {
     const d = typeof raw === 'string' ? JSON.parse(raw) : raw, f = freshState();
     S = { ...f, ...d, stats: { ...f.stats, ...d.stats }, opt: { ...f.opt, ...d.opt } };
     if (d.season0 === undefined) S.season0 = S.day - 6; // rivers from before the seasons wake up in autumn
-    S.placed = S.placed.filter(p => ITEMS[p.id]); refreshPlaced();
+    S.placed = S.placed.filter(p => ITEMS[p.id]); clearFarm(); refreshPlaced();
     S.tasks = S.tasks.map(t => (t.done || !TASK[t.id] ? newTask() : t));
     if (S.ducks) ducklings.forEach((k, i) => { k.state = S.ducks[i] ? 'home' : 'lost'; });
     return true;
@@ -44,7 +44,7 @@ function applyOptions() { sound.music = S.opt.music; sound.sfx = S.opt.sfx; soun
 
 function placeAtHome() { Object.assign(otter, { x: -600, y: HUBERT.floor, vx: 0, vy: 0, face: 1, mode: 'land', breath: 1, winded: 0, idle: 0, floating: 0, fishT: 0, joy: 0 }); resetChain(); updateMouth(); updateCamera(0, true); }
 function newRiver() {
-  S = freshState(); refreshPlaced(); for (const id in where) delete where[id]; wishes.length = 0; Object.assign(fest, { on: null, last: null, k: 0, here: false, seen: 0 }); Object.assign(bottle, { on: false, t: 50 }); placing.id = null; ROCCO.day = null; season.w = null; Object.assign(juni, { mode: 'land', spot: null, floating: 0 }); settleJuni(JUNI_LOG.x, JUNI_LOG.y); ducklings.forEach((d, i) => { d.state = 'lost'; d.x = d.hx = DUCK_HOMES[i][0]; }); nodes.forEach(n => { n.t = 0; n.pop = 1; }); buds.forEach(b => { b.open = b.w = 0; }); fruits.forEach(f => Object.assign(f, { state: 'gone', t: 0 })); LAMP.dirt.fill(1); G.mapEnd = 0;
+  S = freshState(); resetCrackers(); refreshPlaced(); for (const id in where) delete where[id]; wishes.length = 0; Object.assign(fest, { on: null, last: null, k: 0, here: false, seen: 0 }); Object.assign(bottle, { on: false, t: 50 }); placing.id = null; ROCCO.day = null; season.w = null; Object.assign(juni, { mode: 'land', spot: null, floating: 0 }); settleJuni(JUNI_LOG.x, JUNI_LOG.y); ducklings.forEach((d, i) => { d.state = 'lost'; d.x = d.hx = DUCK_HOMES[i][0]; }); nodes.forEach(n => { n.t = 0; n.pop = 1; }); buds.forEach(b => { b.open = b.w = 0; }); fruits.forEach(f => Object.assign(f, { state: 'gone', t: 0 })); LAMP.dirt.fill(1); G.mapEnd = 0;
   Object.assign(G, { party: false, warm: 0, zone: null, locked: false, raining: false, rain: 0, prevTime: S.time }); updateSky(); fishes.length = 0; fillRiver(false); placeAtHome(); applyOptions(); UI.dirty = true; saveGame();
 }
 
@@ -66,8 +66,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT') return UI.show('craft');
   if (e.code === 'Escape') return UI.open ? UI.hide() : UI.show('menu');
   if (e.code === 'KeyC' && !UI.open) return UI.wear(e.shiftKey ? -1 : 1);
-  if (e.code === 'KeyB') return UI.show('build');
+  if (e.code === 'KeyB') return UI.show(inHome2() ? 'home2' : 'build');
   if (e.code === 'KeyJ') return UI.show('journal');
+  if (e.code === 'KeyN') return crackerKey();
+  if (UI.open === 'crackers' && /^(Digit|Numpad)[1-9]$/.test(e.code)) return eatNumber(+e.code.slice(-1));
   if (e.code === 'KeyM') { sound.muted = !sound.muted; sound.apply(); UI.toast(sound.muted ? 'Sound off' : 'Sound on', 'Press M to change it back.', 'heart'); return; }
   if (UI.open) return;
   if (MOVE[e.code] || e.code === 'KeyF') keys.add(e.code);
@@ -110,6 +112,7 @@ function goHome() {
 function travel(id) {
   if (id === 'hubert') return goHome();
   if (id === 'cats') return drift(() => { placeAtHome(); arriveAtCats(); });
+  if (id === 'birds') return drift(() => { placeAtHome(); arriveAtBirds(); });
   if (id === 'pole') return drift(() => { placeAtHome(); arriveAtPole(); });
   if (id === 'clouds') return drift(() => { placeAtHome(); Object.assign(otter, { x: 7290, y: cloudTop(7290), mode: 'land', face: 1 }); Object.assign(B, { x: 7420, y: cloudTop(7420), vx: 0, vy: 0 }); });
   drift(() => { placeAtHome(); Object.assign(otter, { x: ARRIVE[id], y: id === 'city' ? 2680 : id === 'pearls' ? 3040 : id === 'palace' ? 3140 : id === 'trench' && S.perks.scuba ? 1150 : 8, mode: 'swim', angle: 0 }); });
@@ -134,7 +137,7 @@ function step(dt) {
     const z = hereZone();
     if (z.id !== G.zone) {
       G.zone = z.id; bus.emit('zone', { id: z.id });
-      if (z.id !== 'hubert') { S.stats.out = true; if (!S.zones[z.id]) { S.zones[z.id] = true; UI.banner(z.name, 'A new place'); sound.play('chime'); UI.dirty = true; if (z.id === 'grotto' || z.id === 'kelp' || z.id === 'trench') setTimeout(() => UI.toast(z.id === 'kelp' ? 'The open sea' : z.id === 'trench' ? 'Far below the sea' : 'The river goes on', 'Your map just got longer. Click a place you know to drift there.', 'home'), 3600); } }
+      if (z.id !== 'hubert') { S.stats.out = true; if (!S.zones[z.id]) { S.zones[z.id] = true; UI.banner(z.name, 'A new place'); sound.play('chime'); UI.dirty = true; if (z.id === 'grotto' || z.id === 'kelp' || z.id === 'trench' || z.id === 'strait') setTimeout(() => UI.toast(z.id === 'kelp' ? 'The open sea' : z.id === 'trench' ? 'Far below the sea' : z.id === 'strait' ? 'The warm side of the mountain' : 'The river goes on', 'Your map just got longer. Click a place you know to drift there.', 'home'), 3600); } }
     }
     G.warm -= dt; G.chime = Math.max(0, G.chime - dt * 0.3);
     if (isBuilt('chimes') && Math.abs(otter.x - BUILD.chimes.x) < 26 && Math.abs(otter.vx) > 60 && G.chime <= 0) { G.chime = 1; sound.play('chime'); }

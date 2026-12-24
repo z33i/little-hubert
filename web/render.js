@@ -27,7 +27,7 @@ function updateCamera(dt, snap) {
   const cam = G.cam, inside = otter.x < -60;
   G.inside = snap ? +inside : damp(G.inside, inside ? 1 : 0, 3.2, dt);
   const cave = inGrotto(otter.x) && otter.y > -400; G.grot = snap ? +cave : damp(G.grot, cave ? 1 : 0, 3.2, dt);
-  G.high = snap ? +flying() : damp(G.high, flying() ? 1 : 0, 1.5, dt);
+  const wide = flying() || ship.on; G.high = snap ? +wide : damp(G.high, wide ? 1 : 0, 1.5, dt);
   const viewH = lerp(700, 500, smooth(0, 1, G.inside)) + 200 * smooth(0, 1, G.high);
   G.scale = G.sh / viewH; G.view.h = viewH; G.view.w = G.sw / G.scale;
   let tx, ty;
@@ -36,14 +36,16 @@ function updateCamera(dt, snap) {
     if (hubertLeft() - 60 + G.view.w / 2 > -90) tx = (hubertLeft() - 40) / 2 - 20;
     ty = -142;
   } else {
-    tx = Math.min(otter.x + otter.vx * 0.42, WORLD_R + 60 - G.view.w / 2);
+    tx = Math.min(otter.x + otter.vx * 0.42, (underMount(otter.x) ? CAVERN.b : WORLD_R) + 60 - G.view.w / 2);
     tx = Math.max(tx, -140 + G.view.w / 2 - 260);
     const sea = Math.min(groundY(clamp(otter.x, 0, WORLD_R)) + 130, 1e5);
     ty = Math.min(otter.y - 46 + otter.vy * 0.12, Math.max(sea - viewH / 2, -60));
     ty = Math.min(ty, Math.max(otter.y + 40, -60));
     if (flying()) { tx = clamp(B.x + B.vx * 0.55, -400 + G.view.w / 2, WORLD_R - G.view.w / 2); ty = B.y - 130 + B.vy * 0.25; }
   }
+  if (inHome2()) { const half = G.view.w / 2; tx = half > 920 ? H2.x : clamp(otter.x + otter.vx * 0.25, H2.x - 940 + half, H2.x + 940 - half); ty = H2.floor - 190; } // inside the shell house
   if (G.look && !inside && !flying()) { tx = G.look.x; ty = G.look.y; } // a moment to admire the dam
+  if (launching()) { tx = ship.x + 70; ty = -110; } // watch her slide down the beach
   if (snap) { cam.x = tx; cam.y = ty; } else { cam.x = damp(cam.x, tx, 3.4, dt); cam.y = damp(cam.y, ty, 3.6, dt); }
 }
 
@@ -102,7 +104,7 @@ function drawSky(c) {
   hills(0.08, 120, 110, 1.3, sky.hf);
   hills(0.18, 62, 70, 4.2, sky.hm, { step: 58, s: 0.55 });
   hills(0.36, 24, 30, 7.7, mixArr(sky.tn, mixArr('#e3a3b4', sky.tn, sky.night * 0.75), pink * 0.75), { step: 84, s: 1 });
-  drawSeaSky(c, L, w);
+  drawSeaSky(c, L, w); drawIsleSky(c, L, w); drawDutchSky(c, L, w);
   // Meadow strip on the far bank
   c.fillStyle = css(mixArr(mixArr(sky.tn, '#8fae5c', 0.22 * (1 - sky.night)), mixArr(sky.wt, sky.hor, 0.25), bay)); c.beginPath(); c.moveTo(L, 8);
   for (let x = -10; x <= w + 24; x += 24) c.lineTo(L + x, -11 - hillLine(x + G.cam.x * 0.6, 2.2, 12 * (1 - bay))); c.lineTo(L + w, 8); c.fill();
@@ -164,24 +166,24 @@ function drawPlants(c, L, R) {
   }
 }
 
-const bare = x => (x > 8900 && x < 10410) || (x > 17840 && x < 28470); // rock and sand grow no grass
+const bare = x => (x > 8900 && x < 10410) || (x > 17840 && x < 28470) || isleSand(x) || (x > 56560 && x < 57060) || x > 64600; // rock and sand grow no grass
 function drawGround(c, L, R, B) {
   const a = Math.max(0, L - 20), b = Math.min(LAND_END - 10, R + 20);
   if (b <= a) return;
   const path = off => { c.beginPath(); c.moveTo(a, B + 20); for (let x = a; x <= b + 10; x += 10) c.lineTo(x, groundY(x) + off + (off ? Math.sin(x * 0.02 + off) * off * 0.16 : 0)); c.lineTo(b + 10, B + 20); c.closePath(); };
   const g = c.createLinearGradient(0, -40, 0, 1120);
-  g.addColorStop(0, '#b08a5c'); g.addColorStop(0.12, '#d3b57f'); g.addColorStop(0.45, '#a3916f'); g.addColorStop(1, '#4b5866');
+  const warm = warmHere(); g.addColorStop(0, mix('#b08a5c', '#ecd49c', warm)); g.addColorStop(0.12, mix('#d3b57f', '#f3e2b2', warm)); g.addColorStop(0.45, mix('#a3916f', '#c9b98e', warm)); g.addColorStop(1, '#4b5866');
   c.fillStyle = g; path(0); c.fill();
   c.fillStyle = 'rgba(88,60,42,.22)'; path(26); c.fill(); path(74); c.fill(); path(150); c.fill();
   for (let i = Math.floor(a / 42); i < b / 42; i++) { // stones in the soil
     const x = i * 42 + hash(i) * 30, y = groundY(x) + 22 + hash(i + 90) * 130; fillEll(c, x, y, 4 + hash(i + 4) * 9, 3 + hash(i + 8) * 5, 'rgba(255,240,210,.16)', hash(i) * 2);
   }
   // Grass where the ground rises above the water
-  c.strokeStyle = mix(leafy.grass, '#2f4a4a', sky.night * 0.5); c.lineWidth = 13; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = mix(warm > 0.5 ? '#79b84e' : leafy.grass, '#2f4a4a', sky.night * 0.5); c.lineWidth = 13; c.lineCap = 'round'; c.lineJoin = 'round';
   let on = false; c.beginPath();
   for (let x = a; x <= b; x += 10) { const y = groundY(x); if (y < -9 && !bare(x)) { on ? c.lineTo(x, y + 4) : c.moveTo(x, y + 4); on = true; } else on = false; }
   c.stroke();
-  c.lineWidth = 2.4; c.strokeStyle = mix(leafy.blade, '#3d5c52', sky.night * 0.5); c.beginPath();
+  c.lineWidth = 2.4; c.strokeStyle = mix(warm > 0.5 ? '#9bd062' : leafy.blade, '#3d5c52', sky.night * 0.5); c.beginPath();
   for (let x = Math.floor(a / 9) * 9; x <= b; x += 9) { const y = groundY(x); if (y < -10 && !bare(x)) { const s = Math.sin(G.t * 1.4 + x * 0.05) * 2.5; c.moveTo(x, y); c.quadraticCurveTo(x, y - 7, x + s + (hash(x) - 0.5) * 7, y - 8 - hash(x + 1) * 9); } }
   c.stroke();
 }
@@ -200,7 +202,7 @@ function drawIslandTrees(c, L, R) {
 }
 
 function drawPlatform(c, p) {
-  if (p.sky || ['dam', 'garden', 'market', 'raft', 'drum'].includes(p.type) || String(p.id).startsWith('own')) return;
+  if (p.sky || ['dam', 'garden', 'market', 'raft', 'drum', 'farm', 'dutch'].includes(p.type) || String(p.id).startsWith('own')) return;
   const y = platY(p, p.x), n = sky.night * 0.4;
   c.save(); c.translate(p.x, y);
   if (p.type === 'log') {
@@ -235,7 +237,7 @@ function drawNode(c, n) {
   if (n.t > 0) { if (n.type === 'reed') for (let j = 0; j < 3; j++) line(c, n.x + (j - 1) * 7, n.y + 3, n.x + (j - 1) * 8, n.y - 10, '#7d8f4a', 4); if (n.type !== 'pearl') return; }
   const s = n.pop < 1 ? smooth(0, 1, n.pop) : 1, t = G.t;
   c.save(); c.translate(n.x, n.y); c.scale(s, s);
-  if (n.type === 'acorn') icon.acorn(c, 0, -6, 0.62); else if (n.type === 'pebble') { fillEll(c, 0, 0, 10, 7.5, '#b5b0a4'); fillEll(c, 8, 3, 6, 4.5, '#94a3a6'); fillEll(c, -3, -2.6, 3.6, 2, '#e4dfd0'); } else if (n.type === 'shell') icon.shell(c, 0, -3, 0.62); else if (n.type === 'crystal') icon.crystal(c, 0, -5, 0.72);
+  if (n.type === 'seaweed' || n.type === 'wasabi') drawHerb(c, n.type, t + n.ph); else if (n.type === 'acorn') icon.acorn(c, 0, -6, 0.62); else if (n.type === 'pebble') { fillEll(c, 0, 0, 10, 7.5, '#b5b0a4'); fillEll(c, 8, 3, 6, 4.5, '#94a3a6'); fillEll(c, -3, -2.6, 3.6, 2, '#e4dfd0'); } else if (n.type === 'shell') icon.shell(c, 0, -3, 0.62); else if (n.type === 'crystal') icon.crystal(c, 0, -5, 0.72);
   else if (n.type === 'wood') { c.rotate(Math.sin(t * 1.2 + n.ph) * 0.12); rrect(c, -21, -5, 42, 10, 5); c.fillStyle = '#9c7350'; c.fill(); rrect(c, -17, -4, 32, 3.4, 2); c.fillStyle = '#bd9168'; c.fill(); line(c, 4, -3, 13, -13, '#9c7350', 4.5); fillEll(c, 14, -14, 4, 2.6, '#86ad5c', -0.6); } else if (n.type === 'reed') {
     const top = -n.y - 62; c.lineCap = 'round';
     for (let j = 0; j < 3; j++) { const x = (j - 1) * 8, sw = Math.sin(t * 1.1 + n.ph + j) * 6, h = top + (j % 2 ? -14 : 8); c.strokeStyle = j % 2 ? '#8aa24f' : '#74913f'; c.lineWidth = 4; c.beginPath(); c.moveTo(x, 3); c.quadraticCurveTo(x, h * 0.5, x + sw, h); c.stroke(); if (j !== 0) { c.save(); c.translate(x + sw, h); c.rotate(sw * 0.02); rrect(c, -4, -20, 8, 23, 4); c.fillStyle = '#7a4f33'; c.fill(); line(c, 0, -20, 0, -28, '#8aa24f', 2); c.restore(); } }
@@ -356,6 +358,7 @@ const icon = {
   heart(c, x, y, s, col = '#d9685b') { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + 12 * s); c.bezierCurveTo(x - 20 * s, y - 2 * s, x - 11 * s, y - 16 * s, x, y - 6 * s); c.bezierCurveTo(x + 11 * s, y - 16 * s, x + 20 * s, y - 2 * s, x, y + 12 * s); c.fill(); },
   hubert(c, x, y, s) { this.home(c, x, y, s); },
   home(c, x, y, s) { c.fillStyle = '#8a6040'; c.beginPath(); c.moveTo(x - 15 * s, y + 12 * s); c.lineTo(x - 15 * s, y); c.arc(x, y, 15 * s, Math.PI, 0); c.lineTo(x + 15 * s, y + 12 * s); c.closePath(); c.fill(); c.fillStyle = '#ffd98a'; c.beginPath(); c.moveTo(x - 8 * s, y + 12 * s); c.lineTo(x - 8 * s, y + 2 * s); c.arc(x, y + 2 * s, 8 * s, Math.PI, 0); c.lineTo(x + 8 * s, y + 12 * s); c.fill(); fillEll(c, x, y - 13 * s, 12 * s, 4 * s, '#7fa650'); },
+  coconut(c, x, y, s) { drawCoconut(c, x, y, 11 * s); },
   chicken(c, x, y, s) { drawDrumstick(c, x - s, y + 3 * s, 1.15 * s); },
   cherry(c, x, y, s) { c.lineCap = 'round'; line(c, x + 2 * s, y - 13 * s, x - 6 * s, y + 3 * s, '#6f8a45', 2 * s); line(c, x + 2 * s, y - 13 * s, x + 7 * s, y + 4 * s, '#6f8a45', 2 * s); fillEll(c, x - 6.5 * s, y + 6 * s, 7 * s, 7 * s, '#cf3f4c'); fillEll(c, x + 7.5 * s, y + 7.5 * s, 7 * s, 7 * s, '#b93042'); fillEll(c, x - 9 * s, y + 3.6 * s, 2 * s, 2 * s, '#ffd0cf'); fillEll(c, x + 8 * s, y - 12 * s, 6 * s, 3 * s, '#86ad5c', 0.3); },
   crystal(c, x, y, s) { for (const [dx, h, w, r, col] of [[-7, 17, 4.5, -0.35, '#8f7fe0'], [7, 18, 4.5, 0.35, '#74b3e0'], [0, 25, 6, 0, '#b3a0f5']]) { c.save(); c.translate(x + dx * s, y + 12 * s); c.rotate(r); c.fillStyle = col; c.beginPath(); c.moveTo(-w * s, 0); c.lineTo(-w * s, -h * 0.7 * s); c.lineTo(0, -h * s); c.lineTo(w * s, -h * 0.7 * s); c.lineTo(w * s, 0); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-w * 0.6 * s, -h * 0.66 * s, w * 0.5 * s, h * 0.6 * s); c.restore(); } },
@@ -387,7 +390,7 @@ function drawLight(c) {
     if (G.moon && ins < 0.5 && grot < 0.5) lights.push([G.moon[0], G.moon[1], 120, 0.95, '#cfd8ff', 0]);
     const o = (isBuilt('lantern') ? 330 : 175) + dressed() * 130;
     festLights(lights, L, R0); itemLights(lights, L, R0); if (ROCCO.x > L - 200 && ROCCO.x < R0 + 200 && ins < 0.5) lights.push([ROCCO.x + 64, -62, 170, 0.85, '#ffd98a', 0.34 * sky.night]);
-    deepLights(lights, L, R0, T, deepest); skyLights(lights, T); poleLights(lights, L, R0); catLights(lights, L, R0); if (S.flags.dam && L < 7900 && R0 > 7600) lights.push([DAM.x + 48, DAM.top - 23, 120, 0.8, '#ffd98a', 0.32 * sky.night]); if (dressed() > 0) lights.push([otter.mx + Math.cos(otter.angle) * 190, otter.my + Math.sin(otter.angle) * 190, 250, 0.7 * dressed(), '#fff3c8', 0.1 * smooth(500, 1000, otter.y)]);
+    deepLights(lights, L, R0, T, deepest); skyLights(lights, T); poleLights(lights, L, R0); catLights(lights, L, R0); birdLights(lights, L, R0); isleLights(lights, L, R0); coveLights(lights, L, R0); dutchLights(lights, L, R0); farmLights(lights, L, R0); home2Lights(lights, L, R0); if (S.flags.dam && L < 7900 && R0 > 7600) lights.push([DAM.x + 48, DAM.top - 23, 120, 0.8, '#ffd98a', 0.32 * sky.night]); if (dressed() > 0) lights.push([otter.mx + Math.cos(otter.angle) * 190, otter.my + Math.sin(otter.angle) * 190, 250, 0.7 * dressed(), '#fff3c8', 0.1 * smooth(500, 1000, otter.y)]);
     if (S.outfit === 'angler') lights.push([otter.mx, otter.my - 20, 300, 0.85, '#ffe9a8', 0.22 * Math.max(sky.night, smooth(400, 900, otter.y))]);
     lights.push([otter.mx, otter.my, o, 0.9, '#ffe9b0', isBuilt('lantern') ? 0.08 : 0]);
     if (ins > 0.1) { lights.push([-250, 60, 230, 0.7, '#bff0e0', 0.1]); for (const b of BUILDS) if (b.light && isBuilt(b.id) && !(b.id === 'hearth' && G.doused > 0)) { const [bx, by, r, col, a] = b.light, f = b.id === 'hearth' ? 1 + Math.sin(G.t * 11) * 0.03 + Math.sin(G.t * 7) * 0.03 : 1; lights.push([b.x + bx, HUBERT.floor + by, r * f, 0.95, col, a * 0.55]); } }
@@ -453,6 +456,7 @@ function render() {
   drawPlants(c, L, R);
   drawWreck(c, L, R);
   drawKelp(c, L, R, false); drawReef(c, L, R); drawStars(c, L, R);
+  drawIsleBack(c, L, R); drawDutchBack(c, L, R);
   drawGarden(c, L, R); drawMill(c, L, R); drawBay(c, L, R);
   drawIslandTrees(c, L, R);
   for (const f of fruits) if (f.state === 'hang' && f.x > L - 20 && f.x < R + 20) drawFruit(c, f);
@@ -462,14 +466,14 @@ function render() {
   { const k = deepTint(); if (k > 0) { c.fillStyle = css('#2a1c5e', 0.42 * k * (1 - cityGlow(G.cam.x) * 0.75)); c.fillRect(L, T, w, h); } }
   drawDeep(c, L, R); drawPartSpots(c, L, R); drawPlaced(c, L, R, 'bed');
   for (const p of livePlatforms()) if (p.type !== 'rock' && p.type !== 'pillar' && p.x > L - 160 && p.x < R + 160) drawPlatform(c, p);
-  drawSeasonThings(c, L, R); drawPlaced(c, L, R, 'land'); drawPlaced(c, L, R, 'float'); drawGardenRaft(c, L, R); drawMarket(c, L, R); drawFestival(c, L, R);
+  drawSeasonThings(c, L, R); drawPlaced(c, L, R, 'land'); drawPlaced(c, L, R, 'float'); drawGardenRaft(c, L, R); drawFarm(c, L, R); drawMarket(c, L, R); drawFestival(c, L, R);
   if (S.perks.slide && R > 6700 && L < 7050) drawSlide(c);
   for (const n of nodes) if (n.x > L - 40 && n.x < R + 40) drawNode(c, n);
   for (const b of iceBlocks) if (b.x > L - 40 && b.x < R + 40) drawIceBlock(c, b);
-  drawStoneSpots(c, L, R); drawGifts(c, L, R);
+  drawTropic(c, L, R); drawCove(c, L, R); drawDutch(c, L, R); drawStoneSpots(c, L, R); drawGifts(c, L, R);
   for (const b of buds) if (b.x > L - 40 && b.x < R + 40) drawBud(c, b);
   for (const f of fruits) if (f.state !== 'hang' && f.x > L - 20 && f.x < R + 20) drawFruit(c, f);
-  for (const id in FRIENDS) if (!atParty(id) && id !== 'juni' && !isGuest(id)) if (Math.abs(friendPos(id).x - G.cam.x) < w / 2 + (id === 'wilma' ? 360 : 120)) drawFriend(c, id);
+  for (const id in FRIENDS) if (!atParty(id) && id !== 'juni' && !isGuest(id)) if (Math.abs(friendPos(id).x - G.cam.x) < w / 2 + (id === 'wilma' ? 360 : id === 'tula' ? 240 : 120)) drawFriend(c, id);
   for (const d of ducklings) if (S.met.mabel || d.state === 'lost') if (d.x > L - 30 && d.x < R + 30) drawDuckling(c, d);
   drawBalloonParts(c, L, R);
   for (const f of fishes) if (f.x > L - 60 && f.x < R + 60) { c.save(); c.translate(f.x, f.y); c.scale(f.face, 1); c.rotate(f.tilt); drawFish(c, f.sp, f.size, f.ph); c.restore(); if (f.dizzy > 0) drawDizzy(c, f); }
@@ -477,22 +481,23 @@ function render() {
   if (R > 9000 && L < 10460) for (const k of crystals) drawCrystal(c, k);
   for (const b of bubbles) { c.strokeStyle = 'rgba(235,255,252,.8)'; c.lineWidth = 1.6; ell(c, b.x, b.y, b.r, b.r); c.stroke(); fillEll(c, b.x, b.y, b.r, b.r, 'rgba(220,250,246,.16)'); fillEll(c, b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.24, b.r * 0.17, 'rgba(255,255,255,.9)', -0.6); }
 
-  drawHubertInside(c, L);
+  drawHubertInside(c, L); drawTin(c, L);
   for (const id in FRIENDS) if (atParty(id) || isGuest(id)) drawFriend(c, id);
   const behind = otter.x < -60;
   drawJuni(c, true); if (behind) drawOtter(c);
   drawCliff(c, L, T);
-  if (!behind) drawOtterAndBalloon(c); else drawSleighAndOtter(c, () => {}); drawBottle(c, L, R); drawPlacingLine(c);
+  drawBoard(c); if (!behind) drawOtterAndBalloon(c); else drawSleighAndOtter(c, () => {}); drawBottle(c, L, R); drawPlacingLine(c);
   if (R > 26000) for (const j of jellies) if (j.x > L - 60 && j.x < R + 60) drawJelly(c, j);
   drawJets(c); drawPlay(c); drawKelp(c, L, R, true);
 
   // Water surface in front
   if (T < 20 && B > -20) {
     const a = Math.max(L, 8);
-    c.beginPath(); for (let x = a; x <= R + 14; x += 14) { const y = surfaceY(x); x === a ? c.moveTo(x, y) : c.lineTo(x, y); } c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = css(mixArr('#f3fffa', sky.hor, 0.35), 0.75); c.stroke();
+    c.beginPath(); let wet = false; for (let x = a; x <= R + 14; x += 14) { const y = surfaceY(x); if (groundY(x) < -14) { wet = false; continue; } wet ? c.lineTo(x, y) : c.moveTo(x, y); wet = true; } // no line through the islands
+    c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = css(mixArr('#f3fffa', sky.hor, 0.35), 0.75); c.stroke();
     c.lineCap = 'round'; for (let i = Math.floor(a / 130); i < R / 130; i++) { const x = i * 130 + hash(i) * 90 + Math.sin(G.t * 0.5 + i) * 20, y = surfaceY(x) + 8 + hash(i + 3) * 10; if (x > a && groundY(x) > 25) line(c, x, y, x + 20 + hash(i + 1) * 26, y, css('#ffffff', 0.16 + 0.12 * Math.sin(G.t * 1.6 + i)), 2.4); }
   }
-  drawSeaMount(c, L, R, T, B);
+  drawCrackFront(c, L, R); drawShipFront(c, L, R); drawIsleFront(c, L, R); drawDutchFront(c, L, R); drawSeaMount(c, L, R, T, B);
   drawGrottoFront(c, L, R); drawFallsWater(c, L, R);
   if (sky.night > 0.4) for (const f of fireflies) if (f.t <= 0 && f.x > L && f.x < R) fillEll(c, f.x, f.y, 2.6, 2.6, css('#fff3a0', (0.55 + 0.45 * Math.sin(G.t * 3 + f.ph)) * sky.night * (1 - G.rain * 0.8)));
   if (G.rain > 0.03 && snowy() < 0.9 && G.inside < 0.9 && G.grot < 0.9) { // in winter it snows instead

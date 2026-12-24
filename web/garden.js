@@ -42,6 +42,7 @@ const SPOTS = [
   ['deep', 5060, 'Down in The Deep, on the long slope under the turtle’s rock.'], ['falls', 8270, 'Below the stepping stones, where the salmon jump over your head.'], ['blossom', 11600, 'Under the log between two islands full of petals.'],
   ['garden', 13050, 'In the old garden, right between two pillars that forgot their roof.'], ['mill', 15960, 'Downstream of the old mill. I mean upstream. The right side!'], ['bay', 17080, 'Not far from the boat in the bay. It watches over everything.'],
   ['kelp', 19620, 'In the middle of the kelp forest. Bring patience.'], ['reef', 21520, 'On the reef, left of Ollie’s island. Eight arms dug this.'], ['frost', 24210, 'Below the ice where the sea is coldest. My paws hurt.'],
+  ['lagoon', 45060, 'In the warmest water I know, where the yellow fish go round and round.'], ['drop', 49760, 'Below the big waves, on the far side of the coconuts.'],
 ];
 const bottle = { x: 0, on: false, t: 50 };
 const treasure = () => (S.treasure ? { x: SPOTS[S.treasure.i][1], y: groundY(SPOTS[S.treasure.i][1]), clue: SPOTS[S.treasure.i][2], zone: ZONES.find(z => z.id === SPOTS[S.treasure.i][0]) } : null);

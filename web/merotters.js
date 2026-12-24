@@ -168,7 +168,7 @@ function updateMer(dt) {
   tune.done -= dt; ringRest -= dt; if (RINGS.every(r => r.on) && ringRest < 0) RINGS.forEach(r => { r.on = 0; }); for (const r of RINGS) r.k = Math.max(0, r.k - dt * 1.6);
   if (G.title || G.cam.x < 34300 || G.cam.y < 1500) return; const o = otter;
   for (const m of FOLK) {
-    if ((m.wt -= dt) < 0) { m.wt = rand(4, 9); m.tx = clamp(m.x + rand(-620, 620), 36150, WORLD_R - 260); m.ty = rand(cavernCeil(m.tx) + 260, groundY(m.tx) - 150); }
+    if ((m.wt -= dt) < 0) { m.wt = rand(4, 9); m.tx = clamp(m.x + rand(-620, 620), 36150, CAVERN.b - 260); m.ty = rand(cavernCeil(m.tx) + 260, groundY(m.tx) - 150); }
     m.shy -= dt; m.greet = (m.greet || 0) - dt; // a short stop to wave
     if (m.greet < 0 && hypot(o.x - m.x, o.y - m.y) < 190) {
       m.greet = rand(40, 70); m.shy = 2.2; m.joy = 2.6; m.wt = Math.max(m.wt, 2.4); part('heart', m.x, m.y - 40, 0, -26, 1.6, 8, '#f3a6b4');
@@ -217,14 +217,14 @@ function merAims(see) { if (otter.x < MERX - 300) return; for (const q of CLAMS)
 // ================================ The town, behind everything
 const MHUES = [['#e88f8a', '#c46a72', '#ffd0bd'], ['#eeb074', '#c9844e', '#ffe2b0'], ['#7cc4b4', '#4f9a92', '#c8f0de'], ['#b79ae0', '#8a6cbc', '#e6d4ff'], ['#82aee6', '#587fbe', '#cfe4ff']];
 const MHOUSES = [];
-for (let i = 0; i < 31; i++) { const x = 36250 + i * 138 + hash(i + 60) * 44; if (Math.abs(x - 39480) > 360 && x < WORLD_R - 120) MHOUSES.push({ x, kind: ['conch', 'scallop', 'spire', 'pearl', 'scallop', 'spire', 'conch'][i % 7], s: 0.92 + hash(i + 90) * 0.45, hue: MHUES[Math.floor(hash(i + 17) * 5)], i }); }
+for (let i = 0; i < 31; i++) { const x = 36250 + i * 138 + hash(i + 60) * 44; if (Math.abs(x - 39480) > 360 && x < CAVERN.b - 120) MHOUSES.push({ x, kind: ['conch', 'scallop', 'spire', 'pearl', 'scallop', 'spire', 'conch'][i % 7], s: 0.92 + hash(i + 90) * 0.45, hue: MHUES[Math.floor(hash(i + 17) * 5)], i }); }
 const ISLES = [[36720, 640, 120], [37880, 720, 150], [38620, 560, 105], [40120, 660, 130]].map(([x, h, w], i) => ({ x, y: groundY(x) - h, w, i }));
-const STRINGS = []; for (let i = 1; i < 13; i++) { const x = 36160 + i * 330, x2 = x + 330; if ((x2 > 39150 && x < 39800) || x2 > WORLD_R) continue; const y = groundY(x) - 262 - hash(i) * 30, y2 = groundY(x2) - 262 - hash(i + 1) * 30; STRINGS.push([x, y, x2, y2, Math.max(y, y2) + 84, i]); }
+const STRINGS = []; for (let i = 1; i < 13; i++) { const x = 36160 + i * 330, x2 = x + 330; if ((x2 > 39150 && x < 39800) || x2 > CAVERN.b) continue; const y = groundY(x) - 262 - hash(i) * 30, y2 = groundY(x2) - 262 - hash(i + 1) * 30; STRINGS.push([x, y, x2, y2, Math.max(y, y2) + 84, i]); }
 const bulb = (x, y, x2, y2, my, j) => { const u = (j + 0.5) / 8; return [lerp(x, x2, u), (1 - u) * (1 - u) * y + 2 * u * (1 - u) * my + u * u * y2 + 7]; };
 const WIN = '#ffe6a4', WINDOWS = { conch: [[28, -34], [8, -84]], scallop: [[-40, -26], [40, -26]], spire: [[0, -46], [0, -102], [0, -164]], pearl: [[0, -84]] }; // where they are, for the light
 function drawShellHouse(c, h) { // 0,0 is the doorstep
-  const [A, D, B] = h.hue, win = (x, y, r) => { fillEll(c, x, y, r + 2.8, r + 2.8, D); fillEll(c, x, y, r, r, WIN); line(c, x - r, y, x + r, y, D, 1.5); line(c, x, y - r, x, y + r, D, 1.5); };
-  const door = (x, w, hh) => { for (const [q, col] of [[4, D], [0, WIN]]) { c.fillStyle = col; c.beginPath(); c.moveTo(x - w - q, 6); c.lineTo(x - w - q, -hh); c.arc(x, -hh, w + q, Math.PI, 0); c.lineTo(x + w + q, 6); c.fill(); } };
+  const [A, D, B] = h.hue, W = h.win || WIN, win = (x, y, r) => { fillEll(c, x, y, r + 2.8, r + 2.8, D); fillEll(c, x, y, r, r, W); line(c, x - r, y, x + r, y, D, 1.5); line(c, x, y - r, x, y + r, D, 1.5); };
+  const door = (x, w, hh) => { for (const [q, col] of [[4, D], [0, W]]) { c.fillStyle = col; c.beginPath(); c.moveTo(x - w - q, 6); c.lineTo(x - w - q, -hh); c.arc(x, -hh, w + q, Math.PI, 0); c.lineTo(x + w + q, 6); c.fill(); } };
   if (h.kind === 'conch') {
     let x = 0, y = -34, r = 58; for (let i = 0; i < 6; i++) { fillEll(c, x, y, r, r * 0.8, i % 2 ? B : A, -0.18); c.strokeStyle = D; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, r * 0.96, r * 0.76, -0.18, 0.35, Math.PI - 0.35); c.stroke(); x += r * 0.17; y -= r * 0.62; r *= 0.72; }
     c.fillStyle = B; c.beginPath(); c.moveTo(x - r, y + 5); c.lineTo(x + r * 0.9, y - r * 1.9); c.lineTo(x + r, y + 6); c.fill(); door(-14, 13, 22); win(28, -34, 8.5); win(8, -84, 7);
@@ -276,7 +276,7 @@ function drawGate(c) { // between the old town and the new one
 function drawMerCity(c, L, R) {
   if (R < MERX - 400) return;
   for (const q of ISLES) if (q.x > L - 200 && q.x < R + 200) drawIsle(c, q);
-  for (const h of MHOUSES) if (h.x > L - 130 && h.x < R + 130) { c.save(); c.translate(h.x, groundY(h.x) + 16); c.scale(h.s, h.s); drawShellHouse(c, h); c.restore(); }
+  for (const h of MHOUSES) if (h.x > L - 130 && h.x < R + 130) { c.save(); c.translate(h.x, groundY(h.x) + 16); c.scale(h.s, h.s); if (h.mine) drawHome2Out(c, h); else drawShellHouse(c, h); c.restore(); }
   if (R > PALACE.x - 320 && L < PALACE.x + 320) drawPalace(c);
   for (const [x, y, x2, y2, my, i] of STRINGS) { // lights from pole to pole
     if (x2 < L || x > R) continue; line(c, x, y - 6, x, groundY(x) + 6, '#8a6cbc', 5); line(c, x2, y2 - 6, x2, groundY(x2) + 6, '#8a6cbc', 5); c.strokeStyle = 'rgba(255,235,200,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + x2) / 2, my, x2, y2); c.stroke();
@@ -330,7 +330,7 @@ function drawShelf(c, x) { // Nilo's library
 }
 function merLights(add) {
   for (const q of TABLETS) if (!S.tablets.includes(q.i)) add(q.x, q.y, 80, 0.7, '#ffe2a0', 0.2);
-  for (const h of MHOUSES) { add(h.x, groundY(h.x) - 60 * h.s, 190, 0.62, '#ffd9a0', 0.07); add(h.x + (h.kind === 'conch' ? -14 * h.s : 0), groundY(h.x) + 2, 46, 0.8, '#ffd98a', 0.4); for (const [x, y] of WINDOWS[h.kind]) add(h.x + x * h.s, groundY(h.x) + 16 + y * h.s, (h.kind === 'pearl' ? 54 : 36) * h.s, 0.8, '#ffc766', 0.6); }
+  for (const h of MHOUSES) { if (h.mine && !S.flags.shellfull) continue; add(h.x, groundY(h.x) - 60 * h.s, 190, 0.62, '#ffd9a0', 0.07); add(h.x + (h.kind === 'conch' ? -14 * h.s : 0), groundY(h.x) + 2, 46, 0.8, '#ffd98a', 0.4); for (const [x, y] of WINDOWS[h.kind]) add(h.x + x * h.s, groundY(h.x) + 16 + y * h.s, (h.kind === 'pearl' ? 54 : 36) * h.s, 0.8, '#ffc766', 0.6); }
   for (const [x, y, x2, y2, my, i] of STRINGS) for (let j = 0; j < 8; j++) { const [lx, ly] = bulb(x, y, x2, y2, my, j); add(lx, ly, 26, 0.6, ['#ffd98a', '#ffa893', '#a8f0dc'][j % 3], 0.34 + 0.14 * Math.sin(G.t * 1.5 + i + j * 2)); }
   for (const s of [-1, 1]) for (const [x, y] of [[232, -196], [232, -116], [142, -318], [142, -236], [156, -78], [34, -394], [34, -206]]) add(PALACE.x + s * x, PALACE.y + y, 46, 0.8, '#ffc766', 0.6); add(PALACE.x, PALACE.y - 300, 66, 0.8, '#ffc766', 0.6); add(PALACE.x, PALACE.y - 40, 120, 0.85, '#ffd98a', 0.5); for (const q of ISLES) add(q.x, q.y - 46, 190, 0.7, '#ffd9a0', 0.1);
   for (const q of CLAMS) add(q.x, q.y - 26, 80, 0.6, '#d6c6ff', 0.14); for (const p of ORGAN) add(p.x, p.y - p.h * 0.7, 90 + p.k * 60, 0.65, p.col, 0.1 + p.k * 0.3); for (const r of RINGS) add(r.x, r.y, 92, 0.6, '#c8f4ff', 0.14);

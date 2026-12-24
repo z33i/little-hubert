@@ -34,7 +34,7 @@ function followOtter(dt) {
   if (j.mode === 'fly') { j.mode = o.mode; settleJuni(o.x - o.face * 20, o.y); }
   if (!last) { if (hypot(o.x - j.x, o.y - j.y) > 300) { j.mode = o.mode; settleJuni(o.x - o.face * 64, o.mode === 'land' ? o.y : o.y + 4); } T.push({ x: j.x, y: j.y, m: j.mode, d: 0, g: 0 }); }
   const q = T[T.length - 1], d = hypot(o.x - q.x, o.y - q.y);
-  if (d > 420 || j.left > 2600) { j.mode = o.mode === 'nap' ? 'land' : o.mode; settleJuni(clamp(o.x - o.face * 64, hubertLeft() + 60, WORLD_R - 60), o.y); return; } // drifted away, or far too slow
+  if (d > 420 || j.left > 2600) { j.mode = o.mode === 'nap' ? 'land' : o.mode; { const x = clamp(o.x - o.face * 64, hubertLeft() + 60, WORLD_R - 60); settleJuni(floorAt(x) < -9000 ? o.x : x, o.y); }; return; } // drifted away, or far too slow
   if (d > 4 || q.m !== o.mode) { T.push({ x: o.x, y: o.y, m: o.mode === 'nap' ? 'land' : o.mode, d, g: o.glide }); j.left += d; }
   const air = T[0].m === 'air' || T[0].m === 'slide', spare = j.left - (air ? 0 : o.mode === 'land' ? 66 : 84); let go = Math.max(0, Math.min(spare, Math.max(spare * 4.2, air ? 260 : 0) * dt)); const x0 = j.x, y0 = j.y;
   while (go > 0 && T.length > 1) { const n = T[1], r = hypot(n.x - j.x, n.y - j.y); if (r <= go + 0.01) { go -= r; j.left -= r; j.x = n.x; j.y = n.y; T.shift(); } else { j.x += (n.x - j.x) / r * go; j.y += (n.y - j.y) / r * go; j.left -= go; go = 0; } }

@@ -25,18 +25,20 @@ const DOCK = { x: 7390, w: 210, y: -34, type: 'deck' };
 function skyY(p, x) {
   if (p.type === 'pole') return poleY(x);
   if (p.type === 'cats') return catY(x);
+  if (p.type === 'birds') return birdY(x);
+  if (p.type === 'bridge') return bridgeY(x);
   if (p.type === 'rainbow') { const t = clamp((x - p.x0) / (p.x1 - p.x0), 0, 1); return lerp(p.y0, p.y1, t) - Math.sin(Math.PI * t) * 150; }
   return p.y - p.hump * Math.cos(clamp((x - p.x) / (p.w / 2), -1, 1) * Math.PI / 2) + p.k * (p.type === 'spring' ? 16 : 4);
 }
 const cloudTop = (x, high) => skyY(high ? TOP : CLOUDS.find(q => Math.abs(x - q.x) <= q.w / 2), x);
 function hereZone() {
-  if (otter.y < SKYLINE) return atPole() ? POLEZ : atCats() ? CATZ : CLOUDZ;
+  if (otter.y < SKYLINE) return atPole() ? POLEZ : atCats() ? CATZ : atBirds() ? BIRDZ : inHome2() ? H2Z : CLOUDZ;
   const z = zoneAt(otter.x);
   if (z.id === 'trench' && otter.y < 900) return ZONES.find(q => q.id === 'stars'); // only the deep part counts
   if (z.id === 'grotto' && otter.y < -260) return ZONES.find(q => q.id === 'falls'); // that is the mountain, not the cave
   return z;
 }
-const placeOf = f => (f.pole ? POLEZ : f.cats ? CATZ : f.sky ? CLOUDZ : zoneAt(f.x));
+const placeOf = f => (f.pole ? POLEZ : f.cats ? CATZ : f.birds ? BIRDZ : f.sky ? CLOUDZ : zoneAt(f.x));
 
 const PUFFS = [[7540, -2075], [5885, -2215], [5130, -2430], [4420, -2270], [8560, -2460]].map(([x, y], i) => ({ x, y, i, w: 0, k: 0 }));
 const DEWS = [7210, 5230, 8800].map(x => ({ x, y: cloudTop(x) - 178 }));
@@ -329,7 +331,7 @@ function skyLights(lights, T) {
 function drawOtterAndBalloon(c) { drawBalloonBack(c); if (!flying()) drawBalloonFront(c); drawSleighAndOtter(c, () => { drawDandelion(c); drawJuni(c, false); drawOtter(c); }); if (flying()) drawBalloonFront(c); }
 // The whole picture once the river is out of sight
 function drawAloft(c, L, R, T, B2) {
-  drawHighBack(c, L, R, T, B2); drawMeadow(c, L, R); drawPole(c, L, R, T, B2); drawCats(c, L, R, T, B2);
+  drawHighBack(c, L, R, T, B2); drawMeadow(c, L, R); drawPole(c, L, R, T, B2); drawCats(c, L, R, T, B2); drawBirds(c, L, R, T, B2); drawHome2(c, L, R, T, B2);
   for (const n of nodes) if (n.y < SKYLINE && n.x > L - 40 && n.x < R + 40) drawNode(c, n);
   for (const id in FRIENDS) if (FRIENDS[id].sky && Math.abs(friendPos(id).x - G.cam.x) < (R - L) / 2 + 120) drawFriend(c, id);
   for (const f of fishes) if (SPECIES[f.sp].sky && f.x > L - 60 && f.x < R + 60) { c.save(); c.translate(f.x, f.y); c.scale(f.face, 1); c.rotate(f.tilt); drawFish(c, f.sp, f.size, f.ph); c.restore(); if (f.dizzy > 0) drawDizzy(c, f); }

@@ -179,7 +179,8 @@ function talkTo(id) {
   if (giveGift(id)) return;
   const tr = trackOf(id), q = questOf(tr), news = q && (questReady(tr) || !S.active[tr]);
   if (where[id] && !news) { if (where[id].kind === 'guest') return greetGuest(id); return UI.talk(id, [atFest(id) ? pick(FEST_LINES) : tripLine(id)]); }
-  if (!q && id !== 'juni' && !FRIENDS[id].pole && !FRIENDS[id].cats && FRIENDS[id].x < CAVERN.a && Math.random() < 0.4) return UI.talk(id, [pick(SEASONTALK[seasonNow()])]);
+  if (crackTalk(id, news)) return;
+  if (!q && id !== 'juni' && !FRIENDS[id].pole && !FRIENDS[id].cats && !FRIENDS[id].birds && !FRIENDS[id].isle && FRIENDS[id].x < CAVERN.a && Math.random() < 0.4) return UI.talk(id, [pick(SEASONTALK[seasonNow()])]);
   if (!q) return UI.talk(id, [pick(id === 'bruno' && S.flags.dam ? DAMTALK.concat(SMALLTALK[id]) : SMALLTALK[id])]);
   if (!S.active[tr]) { S.active[tr] = { p: 0 }; if (q.onAsk) q.onAsk(); UI.dirty = true; return UI.talk(id, q.ask, () => UI.toast('New favour', q.title, 'heart')); }
   if (!questReady(tr)) return UI.talk(id, [pick(SMALLTALK[id]), ...tracksOf(id).filter(k => S.active[k] && questOf(k)).map(k => { const [p, n] = questProgress(k); return `${questOf(k).title}: ${p} of ${n} so far. Take your time.`; })]);
@@ -363,7 +364,7 @@ const MORE_HINTS = [
   { id: 'fly', text: 'Arrow keys steer the balloon. Press Space to hop out, wherever you like.', when: () => flying(), done: () => S.zones.clouds },
   { id: 'board', text: 'The balloon is ready at the dock to the right of Bruno. Press E to climb in.', when: () => S.perks.balloon && Math.abs(otter.x - 7300) < 900 && otter.y > -200, done: () => S.flags.flew },
   { id: 'trench', text: 'Your diving gear is ready. Swim past Star Island and follow the sea floor down.', when: () => S.perks.scuba, done: () => S.zones.trench },
-  { id: 'pearls', text: 'There is light behind the statue. Swim on to the right.', when: () => S.zones.city && otter.x > CAVERN.a, done: () => S.zones.pearls },
+  { id: 'pearls', text: 'There is light behind the statue. Swim on to the right.', when: () => S.zones.city && underMount(otter.x), done: () => S.zones.pearls },
   { id: 'juni', text: 'Somebody is sitting on the log in the Home Pool. Somebody with whiskers.', when: () => juniHere() && !S.met.juni, done: () => S.met.juni },
   { id: 'place', text: 'Swim or walk to a good spot, then press E to put it there.', when: () => !!placing.id, done: () => S.placed.length > 1 },
   { id: 'take', text: 'Press X next to something you placed to take it back.', when: () => S.placed.length > 0, done: () => S.flags.tookBack },

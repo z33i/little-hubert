@@ -27,7 +27,7 @@ function boardSleigh() {
   sleigh.ride = { to: sleigh.at === 'home' ? 'pole' : 'home', t: 0, x: sleigh.x, y: sleigh.y, landing: false, dark: false }; sound.play('whee'); jingle();
 }
 function updateRide(dt) {
-  if (basket.ride) return updateLift(dt);
+  if (basket.ride) return updateLift(dt); if (ferry.ride) return updateFerry(dt); if (ship.on) return updateSail(dt);
   const r = sleigh.ride, o = otter; if (!r) { setMode('air'); return; } r.t += dt;
   if (!r.landing) {
     const k = clamp(r.t / 2.9, 0, 1); sleigh.x = r.x + 980 * k * k; sleigh.y = r.y - 620 * Math.pow(k, 1.8) - Math.sin(k * 9) * 6; sleigh.swing = -0.3 * smooth(0, 0.5, k);

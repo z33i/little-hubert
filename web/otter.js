@@ -11,8 +11,8 @@ const otter = {
   chain: Array.from({ length: 10 }, (_, i) => ({ x: -600 - i * 10, y: -40 })),
 };
 
-const breathTime = () => (S.perks.scuba ? 600 : [24, 42, 75, 120][S.perks.lungs || 0]);
-const swimSpeed = () => 250 * (G.warm > 0 ? 1.15 : 1) * (S.perks.paddle ? 1.12 : 1) * (S.perks.fins && otter.y > 60 ? 1.12 : 1) * (tow.log ? 0.82 : 1);
+const breathTime = () => (S.perks.scuba ? 600 : [24, 42, 75, 120][S.perks.lungs || 0]) * (buffed('seaweed') ? 4 : 1);
+const swimSpeed = () => 250 * (G.warm > 0 ? 1.15 : 1) * (S.perks.paddle ? 1.12 : 1) * (S.perks.fins && otter.y > 60 ? 1.12 : 1) * (tow.log ? 0.82 : 1) * zoomies();
 
 function resetChain() {
   const o = otter;
@@ -28,7 +28,7 @@ function setMode(m) {
 }
 
 function blockedAt(x, y) {
-  return floorAt(x) < y - 48 || ceilAt(x) > y - 10 || damBlocks(x, y);
+  return floorAt(x) < y - 48 || (y > SKYLINE && ceilAt(x) > y - 10) || damBlocks(x, y); // high up in the sky rooms there is no rock roof
 }
 function moveX(dx) {
   const o = otter, nx = o.x + dx;
@@ -44,8 +44,8 @@ function moveX(dx) {
 }
 
 function updateOtter(dt) {
-  const o = otter, ix = G.locked ? 0 : input.x, iy = G.locked ? 0 : input.y;
-  const jump = input.jump && !G.locked;
+  const o = otter, still = G.locked || nibble.on, ix = still ? 0 : input.x, iy = still ? 0 : input.y;
+  const jump = input.jump && !still;
   const plats = livePlatforms();
   o.dashCd -= dt; o.fishT -= dt; o.joy -= dt; o.hop = damp(o.hop, 0, 14, dt); o.squash = damp(o.squash, 0, 9, dt);
   const prevY = o.y;
@@ -67,7 +67,7 @@ function updateOtter(dt) {
     }
     if (jump && o.winded <= 0) {
       if (atTop && iy < 0.3) {
-        o.vy = -(S.perks.hop ? 520 : 430); o.vx = clamp(o.vx + ix * 120, -340, 340);
+        o.vy = -(S.perks.hop ? 520 : 430) * springy(); o.vx = clamp(o.vx + ix * 120, -340, 340);
         leaveWater();
       } else if (o.dashCd <= 0) {
         const dx = mag > 0.1 ? ix : Math.cos(o.angle), dy = mag > 0.1 ? iy : Math.sin(o.angle), l = hypot(dx, dy) || 1;
@@ -106,7 +106,7 @@ function updateOtter(dt) {
     if (under && S.opt.breath) {
       o.breath -= dt / breathTime(); o.sinceBreath = 0;
       if (Math.random() < dt * 2.2) part('bubble', o.mx, o.my, rand(-8, 8), -30, 1.6, rand(1.5, 4));
-      if (o.breath <= 0 && o.winded <= 0) { o.winded = 9; burst('bubble', o.x, o.y, 14, 80, 1.4, 5); floatText(o.x, o.y - 30, 'Up for a breath!'); if (o.x > CAVERN.a) carriedUp(); }
+      if (o.breath <= 0 && o.winded <= 0) { o.winded = 9; burst('bubble', o.x, o.y, 14, 80, 1.4, 5); floatText(o.x, o.y - 30, 'Up for a breath!'); if (underMount(o.x)) carriedUp(); }
     } else { o.breath = Math.min(1, o.breath + dt * 1.4); o.winded = 0; o.sinceBreath += dt; }
     if (o.winded > 0) { o.winded -= dt; if (o.x < 0) o.vx = damp(o.vx, o.x > -200 ? -260 : 0, 4, dt); }
 
@@ -117,14 +117,14 @@ function updateOtter(dt) {
     if (depth < 1) G.deepest = 0;
   } else if (o.mode === 'land') {
     const bow = o.landedPlat && o.landedPlat.type === 'rainbow' && iy > 0.5;
-    if (bow) { o.vx = damp(o.vx, -480, 2.2, dt); bowRide(dt); } else { const icy = o.landedPlat && o.landedPlat.type === 'sheet'; o.vx = damp(o.vx, ix * (icy ? 330 : 185), icy ? (Math.abs(ix) > 0.1 ? 1.7 : 0.5) : 11, dt); slid = 0; }
+    if (bow) { o.vx = damp(o.vx, -480, 2.2, dt); bowRide(dt); } else { const icy = o.landedPlat && o.landedPlat.type === 'sheet'; o.vx = damp(o.vx, ix * (icy ? 330 : 185) * zoomies(), icy ? (Math.abs(ix) > 0.1 ? 1.7 : 0.5) : 11, dt); slid = 0; }
     moveX(o.vx * dt);
     if (bow) o.face = -1; else if (Math.abs(ix) > 0.1) o.face = ix > 0 ? 1 : -1;
     const p = supportAt(plats, o.x, o.y), f = floorAt(o.x);
     if (!p || p.sky) o.landedPlat = p;
     o.breath = 1;
     if (jump) {
-      o.vy = -(S.perks.hop ? 540 : 470); o.y -= 2; sound.play('jump'); o.squash = -0.25; o.leapTop = o.y; o.leapFrom = o.y; o.fromWater = false; setMode('air');
+      o.vy = -(S.perks.hop ? 540 : 470) * springy(); o.y -= 2; sound.play('jump'); o.squash = -0.25; o.leapTop = o.y; o.leapFrom = o.y; o.fromWater = false; setMode('air');
     } else if (iy > 0.5 && p && !p.sky && f > o.y + 20) { o.y += 8; o.vy = 60; setMode('air'); o.leapFrom = -1e9; }
     else if (p) { o.y = platY(p, o.x); }
     else if (Math.abs(f - o.y) < 50 && f < surfaceY(o.x) + 12) { if (f < o.y - 12) o.hop += o.y - f; o.y = f; }
@@ -136,15 +136,15 @@ function updateOtter(dt) {
     // Walking ashore ends a lily pad streak; jumping off a pad does not.
     if (o.mode === 'land' && !(o.landedPlat && o.landedPlat.type === 'pad')) o.padHops = 0;
   } else if (o.mode === 'air') {
-    o.vy += 1080 * dt;
+    o.vy += 1080 * dt * airy();
     if (gliding(iy)) o.vy = damp(o.vy, -8, 7, dt); else longFall(dt); // together with gravity: a slow, steady fall
     o.vx = damp(o.vx, ix * lerp(230, 300, o.glide), Math.abs(ix) > 0.1 ? 3.2 : 1.3, dt);
     moveX(o.vx * dt);
     o.y += o.vy * dt;
     o.leapTop = Math.min(o.leapTop, o.y); o.fallTop = Math.min(o.fallTop, o.y);
-    const c = ceilAt(o.x); if (c > -1e8 && o.y - 62 < c) { o.y = c + 62; o.vy = Math.max(0, o.vy); }
+    const c = o.y < SKYLINE ? -1e9 : ceilAt(o.x); if (c > -1e8 && o.y - 62 < c) { o.y = c + 62; o.vy = Math.max(0, o.vy); }
     if (Math.abs(o.vx) > 12) o.face = o.vx > 0 ? 1 : -1;
-    o.angle = o.glide > 0.5 ? Math.atan2(-0.5, o.face) : Math.atan2(o.vy * 0.8, o.vx || o.face * 20);
+    o.angle = o.glide > 0.5 ? Math.atan2(-0.5, o.face) : Math.atan2(o.vy * 0.8, o.vx || o.face * 20) + happyRoll(dt);
     if (S.perks.slide && o.vy > 0 && o.x < SLIDE.x0 - 22 && o.x > SLIDE.x1 && prevY <= slideY(o.x) + 4 && o.y >= slideY(o.x)) startSlide();
     else if (o.vy > 0) {
       const f = floorAt(o.x), p = plats.find(q => Math.abs(o.x - q.x) < q.w / 2 + 5 && prevY <= platY(q, o.x) + 3 && o.y >= platY(q, o.x));
@@ -172,7 +172,7 @@ function updateOtter(dt) {
   touchThings();
 }
 
-const platY = (p, x) => (p.sky ? skyY(p, x) : p.y) + (p.type === 'pad' ? surfaceY(x) * 0.6 : ['raft', 'drum', 'garden', 'market'].includes(p.type) ? surfaceY(p.x) * 0.6 : p.type === 'log' ? surfaceY(p.x) * 0.5 : 0);
+const platY = (p, x) => (p.sky ? skyY(p, x) : p.y) + (p.type === 'pad' ? surfaceY(x) * 0.6 : ['raft', 'drum', 'garden', 'market', 'farm'].includes(p.type) ? surfaceY(p.x) * 0.6 : p.type === 'log' ? surfaceY(p.x) * 0.5 : 0);
 function supportAt(plats, x, y) { return plats.find(p => Math.abs(x - p.x) < p.w / 2 + 5 && Math.abs(platY(p, x) - y) < 9) || null; }
 function startSlide() { const o = otter; setMode('slide'); o.vx = Math.min(o.vx, -120); o.x = Math.min(o.x, SLIDE.x0 - 24); sound.play('whee'); o.joy = 2.5; }
 function leaveWater() {
@@ -223,7 +223,7 @@ function touchThings() {
     if (n.type === 'pearl' && clamOpen(n) < 0.35) continue;
     if (hypot(n.x - bx, ny - by) < 34 || hypot(n.x - ox, ny - oy) < 26) gather(n, ny);
   }
-  touchFruits(bx, by, ox, oy); touchStones(bx, by); touchParts(bx, by); touchMer(bx, by); touchBalloonParts(bx, by);
+  touchFruits(bx, by, ox, oy); touchStones(bx, by); touchParts(bx, by); touchMer(bx, by); touchIsle(bx, by); touchBalloonParts(bx, by);
   for (let i = bubbles.length - 1; i >= 0; i--) {
     const b = bubbles[i];
     if (hypot(b.x - ox, b.y - oy) < b.r + 15 || hypot(b.x - bx, b.y - by) < b.r + 14) {
@@ -249,7 +249,7 @@ function touchThings() {
 }
 function gather(n, y) {
   n.t = REGROW[n.type] * rand(0.85, 1.25);
-  if (n.type === 'wood') n.x = clamp(n.home + rand(-200, 400), n.sea ? 18700 : 200, n.sea ? 28100 : 17500);
+  if (n.type === 'wood') n.x = clamp(n.home + rand(-200, 400), n.lo || (n.sea ? 18700 : 200), n.hi || (n.sea ? 28100 : 17500));
   give(n.type, 1, n.x, y);
   sound.play('pickup', { pebble: 0.8, wood: 0.7, reed: 1, flower: 1.2, shell: 1.1, pearl: 1.5, crystal: 1.6, acorn: 0.9 }[n.type]);
   burst('spark', otter.x, y, 5, 50, 0.7, 2.6, '#ffe9b0');
@@ -310,6 +310,11 @@ function drawHat(c, w = S.outfit) {
   if (w === 'mertail' || w.startsWith('mer:')) return drawMerHat(c, w === 'mertail' ? 'tiara' : w.slice(4));
   if (w === 'santahat' || w === 'rednose') return drawPoleHat(c, w);
   if (w === 'catears') return drawCatEars(c);
+  if (w === 'eggshell') return drawEggHat(c);
+  if (w === 'oranje') return drawOranjeHat(c);
+  if (w === 'lei') return drawLei(c);
+  if (w === 'eyepatch') return drawEyepatch(c);
+  if (w === 'headband') return drawHeadband(c);
   if (w === 'crown') {
     for (let i = 0; i < 6; i++) { const a = -2.75 + i * 0.36, x = Math.cos(a) * 12.5, y = Math.sin(a) * 11.5; fillEll(c, x, y, 3.4, 3.4, ['#f4c5cf', '#fff3d6', '#f2b84b'][i % 3]); fillEll(c, x, y, 1.2, 1.2, '#c9664f'); }
   } else if (w === 'straw') {
@@ -352,7 +357,7 @@ function drawHat(c, w = S.outfit) {
 function drawOtter(c, o = otter) {
   const t = G.t;
   if (o.mode === 'land' || o.mode === 'fly' || o.mode === 'ride' || (o.mode === 'air' && o.glide > 0.5)) return drawUpright(c, o, t);
-  if (o.mode === 'nap') return drawNap(c, o, t);
+  if (o.mode === 'nap') return o.lap ? drawLap(c, o, t) : o.sauna ? drawSaunaOtter(c, o, t) : drawNap(c, o, t);
   if (o.floating > 0.02) return drawFloat(c, o, t);
   const ch = o.chain, W = [10, 12.5, 13.5, 14, 14, 13, 11, 7, 5, 2.4];
   const flip = Math.cos(o.angle) < 0 ? -1 : 1, mer = o.mer || (o === otter && S.outfit === 'mertail' ? HUBTAIL : null);
@@ -381,7 +386,7 @@ function drawOtter(c, o = otter) {
   c.save();
   c.translate(ch[0].x + Math.cos(o.angle) * 6, ch[0].y + Math.sin(o.angle) * 6); c.rotate(headAngle(o)); c.scale(1, flip);
   if (o.fishT > 0) { c.save(); c.translate(17, 5); c.rotate(1.3); drawFish(c, o.fishId, 0.72, t * 22); c.restore(); }
-  drawHead(c, t, o.joy > 0); drawHat(c); drawMask(c); c.restore();
+  drawHead(c, t, o.joy > 0); if (o === otter) drawCraze(c, t); drawHat(c); drawRider(c, t, o); drawMask(c); c.restore();
 }
 
 function drawUpright(c, o, t) {
@@ -408,7 +413,7 @@ function drawUpright(c, o, t) {
   if (mer) { c.fillStyle = HUBTAIL.tail; blob(c, [[-16, -23], [-17, -10], [-9, -3], [6, -3], [14, -9], [15, -22], [0, -18]]); c.fill(); for (let i = 0; i < 5; i++) fillEll(c, -14 + i * 7, -22 + Math.sin(i / 4 * Math.PI) * 3, 4.6, 4.6, i % 2 ? HUBTAIL.scale : HUBTAIL.fin); }
   arm(juggling ? 3 : -4, -39, juggling ? -1.3 - up : 0.25 + sway * 0.6 - wave, FUR.paw);
   if (S.outfit === 'scarf') { line(c, -7, -47, 10, -46, '#c9503f', 8); c.strokeStyle = '#b54434'; c.lineWidth = 7; c.beginPath(); c.moveTo(-5, -45); c.quadraticCurveTo(-16, -40, -15 + Math.sin(t * 3) * 2, -28); c.stroke(); }
-  c.save(); c.translate(3, -58 + (moving ? 0 : breath * 0.5)); c.rotate(juggling ? -0.16 - up * 0.7 : squirt.on ? -clamp(-Math.sin(squirt.aim), -0.4, 1) * 0.6 : moving ? sway * 0.05 : Math.sin(t * 0.7) * 0.05); drawHead(c, t, happy); drawHat(c); c.restore();
+  c.save(); c.translate(3, -58 + (moving ? 0 : breath * 0.5)); c.rotate(juggling ? -0.16 - up * 0.7 : squirt.on ? -clamp(-Math.sin(squirt.aim), -0.4, 1) * 0.6 : moving ? sway * 0.05 : Math.sin(t * 0.7) * 0.05); drawHead(c, t, happy); if (o === otter) drawCraze(c, t); drawHat(c); drawRider(c, t, o); c.restore(); if (o === otter && nibble.on) drawSnack(c, 21, -47, t);
   if (o.fishT > 0) { c.save(); c.translate(14, -36); c.rotate(-0.3); drawFish(c, o.fishId, 0.7, t * 20); c.restore(); }
   c.restore();
 }
@@ -424,10 +429,10 @@ function drawFloat(c, o, t) {
   if (mer) { c.fillStyle = HUBTAIL.tail; blob(c, [[-62, 1 + fl * 2], [-36, -11], [-18, -12], [-14, 0], [-18, 11], [-38, 9], [-62, 7 + fl * 2]]); c.fill(); for (let i = 0; i < 4; i++) fillEll(c, -16, -10 + i * 6.4, 4.4, 4.4, i % 2 ? HUBTAIL.scale : HUBTAIL.fin); } else { fillEll(c, -32, -11 + Math.sin(t * 2) * 1.5, 5, 8, FUR.paw, 0.2); fillEll(c, -23, -13 + Math.sin(t * 2 + 1) * 1.5, 5, 8, FUR.paw, 0.1); }
   // A favourite pebble resting on the belly
   const toss = Math.max(0, Math.sin(t * 1.9)) * 13 * k;
-  if (!play.on) drawStone(c, S.stone, 5, -20 - toss, 0.8, toss * 0.1);
+  if (o === otter && nibble.on) drawSnack(c, 27, -19, t); else if (!play.on && !o.lap && !o.sauna) drawStone(c, S.stone, 5, -20 - toss, 0.8, toss * 0.1);
   fillEll(c, 13, -13, 8, 3.8, FUR.paw, -0.5); fillEll(c, -3, -13, 8, 3.8, FUR.paw, 0.5);
   if (S.outfit === 'scarf') line(c, 27, -11, 29, 6, '#c9503f', 8);
-  c.save(); c.translate(39, -6); c.rotate(-1.05); drawHead(c, t, true); drawHat(c); c.restore();
+  c.save(); c.translate(39, -6); c.rotate(-1.05); drawHead(c, t, true); if (o === otter) drawCraze(c, t); drawHat(c); drawRider(c, t, o); c.restore();
   c.restore();
 }
 
@@ -436,7 +441,7 @@ function drawNap(c, o, t) {
   c.save(); c.translate(o.x, o.y - 20);
   c.fillStyle = FUR.body; blob(c, [[-30, 2], [-34, -12], [-16, -24 - br], [8, -25 - br], [28, -14], [30, 2], [0, 6]]); c.fill();
   c.strokeStyle = FUR.dark; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-26, 0); c.quadraticCurveTo(-6, 8, 18, 2); c.stroke();
-  c.save(); c.translate(20, -7 - br * 0.4); c.rotate(0.35); drawHead(c, t, true); drawHat(c); c.restore();
+  c.save(); c.translate(20, -7 - br * 0.4); c.rotate(0.35); drawHead(c, t, true); drawHat(c); drawRider(c, t, o); c.restore();
   c.restore();
   if (Math.random() < 0.02) part('zzz', o.x + 26, o.y - 50, 8, -22, 2.4, 13, '#fff6df');
 }
