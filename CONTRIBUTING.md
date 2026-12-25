@@ -23,6 +23,7 @@ Collaborators can skip the fork and push a branch here directly. If you have an 
 - Small rewards for small things.
 - Short, warm, slightly dry dialogue.
 - Saves from older versions must keep working. New things to remember go into `freshState()` in `web/main.js` with a default value.
+- New text is written in English in the code. If you speak German, add the German to `web/de.js`; if not, someone else can. [docs/STRUCTURE.md](docs/STRUCTURE.md#languages) explains how.
 
 ## Build the apps
 

@@ -130,7 +130,7 @@ img.ic { width: 24px; height: 24px; display: block; flex: none; }
 .chips button { background: var(--paper2); border-radius: 12px; padding: 7px 14px; }
 .chips button[aria-pressed=true] { background: var(--teal); color: #fffdf4; }
 .menu { width: min(540px, 92vw); }
-.menu label { display: grid; grid-template-columns: 130px 1fr; align-items: center; padding: 7px 0; }
+.menu label, .menu .langrow { display: grid; grid-template-columns: 190px 1fr; align-items: center; padding: 7px 0; }
 .menu input[type=range] { accent-color: var(--teal); width: 100%; }
 .menu input[type=checkbox] { accent-color: var(--teal); width: 20px; height: 20px; }
 .keys { display: grid; grid-template-columns: 190px 1fr; gap: 8px 12px; }
@@ -144,6 +144,9 @@ img.ic { width: 24px; height: 24px; display: block; flex: none; }
 #title button { font-size: 19px; background: var(--paper); color: var(--ink); border-radius: 18px; padding: 13px 28px; }
 #title button:first-child { background: var(--clay); color: #fffaf0; }
 #title button:hover { filter: brightness(1.06); }
+#title .langs { position: absolute; bottom: 26px; display: flex; gap: 6px; }
+#title .langs button { font-size: 14px; padding: 6px 14px; border-radius: 12px; background: rgba(255, 250, 240, .25); color: #fffaf0; }
+#title .langs button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
 
 #fade { position: fixed; inset: 0; background: #131a36; opacity: 0; transition: opacity 1.2s; pointer-events: none; z-index: 5; }
 #fade.on { opacity: 1; }

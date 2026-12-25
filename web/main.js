@@ -12,7 +12,7 @@ function freshState() {
     outfits: ['none'], outfit: 'none', stones: ['river'], stone: 'river', parts: [], city: [], pups: [], tablets: [], gifts: [], given: [], bells: [], advent: 0, cats: { fed: 0, spots: [] }, home2: { air: 0, built: {}, visited: false }, birds: { fed: {}, beds: [0.6, 0.2, 0, 0.4], peek: 0, back: 0 }, dutch: { fold: 0, brush: { day: 0, n: 0 }, sheets: [], bikes: [], show: 0, strayDay: 0 }, ship: { planks: [], parts: [] }, crack: freshCrack(), isle: { barn: [], eggs: [], homes: [], words: [] }, bparts: [], puffs: [], lambs: [], stars: [], logs: [], leaks: [], tasks: [{ id: 'swimout', p: 0 }, { id: 'firstfish', p: 0 }, { id: 'firstpebble', p: 0 }], recent: [],
     
     season0: 1, season: -1, snowmen: [], fests: [], guestDay: 0, buddy: true, bought: [], garden: null, treasure: null, lastSpot: -1, dug: 0, bag: {}, placed: [], photos: [], hung: [], photoN: 0, tank: [],
-    stats: { tasks: 0, favours: 0, friends: 0, shells: 0, pearls: 0, out: false }, opt: { music: 0.6, sfx: 0.8, breath: true, saver: false },
+    stats: { tasks: 0, favours: 0, friends: 0, shells: 0, pearls: 0, out: false }, opt: { music: 0.6, sfx: 0.8, breath: true, saver: false, lang: '' },
   };
 }
 let S = freshState();
@@ -44,7 +44,7 @@ function applyOptions() { sound.music = S.opt.music; sound.sfx = S.opt.sfx; soun
 
 function placeAtHome() { Object.assign(otter, { x: -600, y: HUBERT.floor, vx: 0, vy: 0, face: 1, mode: 'land', breath: 1, winded: 0, idle: 0, floating: 0, fishT: 0, joy: 0 }); resetChain(); updateMouth(); updateCamera(0, true); }
 function newRiver() {
-  S = freshState(); resetCrackers(); refreshPlaced(); for (const id in where) delete where[id]; wishes.length = 0; Object.assign(fest, { on: null, last: null, k: 0, here: false, seen: 0 }); Object.assign(bottle, { on: false, t: 50 }); placing.id = null; ROCCO.day = null; season.w = null; Object.assign(juni, { mode: 'land', spot: null, floating: 0 }); settleJuni(JUNI_LOG.x, JUNI_LOG.y); ducklings.forEach((d, i) => { d.state = 'lost'; d.x = d.hx = DUCK_HOMES[i][0]; }); nodes.forEach(n => { n.t = 0; n.pop = 1; }); buds.forEach(b => { b.open = b.w = 0; }); fruits.forEach(f => Object.assign(f, { state: 'gone', t: 0 })); LAMP.dirt.fill(1); G.mapEnd = 0;
+  const lang = S.opt.lang; S = freshState(); S.opt.lang = lang; resetCrackers(); refreshPlaced(); for (const id in where) delete where[id]; wishes.length = 0; Object.assign(fest, { on: null, last: null, k: 0, here: false, seen: 0 }); Object.assign(bottle, { on: false, t: 50 }); placing.id = null; ROCCO.day = null; season.w = null; Object.assign(juni, { mode: 'land', spot: null, floating: 0 }); settleJuni(JUNI_LOG.x, JUNI_LOG.y); ducklings.forEach((d, i) => { d.state = 'lost'; d.x = d.hx = DUCK_HOMES[i][0]; }); nodes.forEach(n => { n.t = 0; n.pop = 1; }); buds.forEach(b => { b.open = b.w = 0; }); fruits.forEach(f => Object.assign(f, { state: 'gone', t: 0 })); LAMP.dirt.fill(1); G.mapEnd = 0;
   Object.assign(G, { party: false, warm: 0, zone: null, locked: false, raining: false, rain: 0, prevTime: S.time }); updateSky(); fishes.length = 0; fillRiver(false); placeAtHome(); applyOptions(); UI.dirty = true; saveGame();
 }
 
@@ -185,8 +185,12 @@ function noGraphicsCard() {
 }
 if (noGraphicsCard()) { G.weak = true; G.maxDpr = 0.8; }
 const hasSave = loadGame();
+setLang(S.opt.lang || systemLang()); // '' means: follow the language of the computer
 resize(); G.prevTime = S.time; updateSky(); fillRiver(false); updateCamera(0, true);
 (() => {
   const row = $('#title .row'); const b = el(`<button>${hasSave ? 'Back to the river' : 'Wake up'}</button>`); b.onclick = begin; row.append(b); b.focus({ preventScroll: true });
+  const langs = $('#title .langs'), mark = () => langs.querySelectorAll('button').forEach(l => l.setAttribute('aria-pressed', l.dataset.lang === LANG));
+  langs.addEventListener('click', e => { const l = e.target.closest('button'); if (!l) return; S.opt.lang = l.dataset.lang; setLang(l.dataset.lang); mark(); b.focus({ preventScroll: true }); });
+  mark();
 })();
 requestAnimationFrame(t => { last = t; frame(t); });

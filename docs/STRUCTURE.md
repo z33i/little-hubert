@@ -26,13 +26,14 @@ Built files (`Little Hubert.app`, `windows/out`, `windows/web`, the exe and zip)
 There is no bundler and no modules. `index.html` loads the scripts one after another as ordinary global scripts, so every top-level `function` and `const` is visible to every later file:
 
 1. `util.js`: maths and drawing helpers (`clamp`, `lerp`, `smooth`, `mix`, `rrect`, `fillEll`, `line`, `glow` …)
-2. `audio.js`: all sound is generated, nothing is a file
-3. `world.js`: the river's shape, zones, gatherable things, platforms, sky, `updateWorld`
-4. `creatures.js`, `otter.js`, `hubert.js`, `quests.js`, `squirt.js`
-5. the places, from the cave outwards: `beyond.js`, `stone.js`, `sea.js`, `deep.js`, `clouds.js`, `dam.js`, `seasons.js`, `visits.js`, `juni.js`, `market.js`, `garden.js`, `craft.js`, `photo.js`, `merotters.js`, `northpole.js`, `cats.js`, `island.js`, `pirate.js`, `crackers.js`, `shellhome.js`, `birds.js`, `ijssel.js`, `amsterdam.js`
-6. `render.js`: draws a frame, in layers
-7. `ui.js`: HUD, dialogs, map, the E prompt (`findNear`)
-8. `main.js`: the save, input, and the frame loop
+2. `lang.js` and `de.js`: the language switch and the German words (see Languages below)
+3. `audio.js`: all sound is generated, nothing is a file
+4. `world.js`: the river's shape, zones, gatherable things, platforms, sky, `updateWorld`
+5. `creatures.js`, `otter.js`, `hubert.js`, `quests.js`, `squirt.js`
+6. the places, from the cave outwards: `beyond.js`, `stone.js`, `sea.js`, `deep.js`, `clouds.js`, `dam.js`, `seasons.js`, `visits.js`, `juni.js`, `market.js`, `garden.js`, `craft.js`, `photo.js`, `merotters.js`, `northpole.js`, `cats.js`, `island.js`, `pirate.js`, `crackers.js`, `shellhome.js`, `birds.js`, `ijssel.js`, `amsterdam.js`
+7. `render.js`: draws a frame, in layers
+8. `ui.js`: HUD, dialogs, map, the E prompt (`findNear`)
+9. `main.js`: the save, input, and the frame loop
 
 Two consequences:
 
@@ -102,11 +103,39 @@ Every region since the Cat Kingdom is one file that adds itself to shared tables
 - `creatures.js`: one `else if (FRIENDS[id].myregion)` in the neighbour drawing.
 - `squirt.js`, `ui.js` (`findNear` list, map colours), `otter.js` (`drawHat` for a new hat), `main.js` (`freshState`).
 
+## Languages
+
+The game is written in English, and the code only ever deals in English: quests, saves and checks such as `G.near.label === 'Talk to Hector'` stay the same in every language. When the player picks German, `lang.js` swaps the words on their way to the screen:
+
+- text in the page (panels, toasts, the HUD, buttons, tooltips), through a `MutationObserver`;
+- text drawn on the canvas, by wrapping `fillText`, `strokeText` and `measureText`;
+- what friends say, translated whole in `UI.talk` before it is typed out letter by letter. The name above it comes from `trWho(name, kind)`, which gives "Bruno, der Biber" using the articles in `DE_ART`.
+
+`S.opt.lang` remembers the choice: `''` follows the computer's language, `'en'` or `'de'` is the player's pick. `setLang()` switches at once, without a reload.
+
+The German lives in `de.js` as one big table, `"English text": "German text"`. The English must match what the game shows letter for letter, including the full stop. Parts that change are written `{0}`, `{1}`:
+
+```js
+"Visit {0}": "{0} besuchen",                    // "Visit Hector" → "Hector besuchen"
+"{0} shell{1}": "{0} {1:Muschel|Muscheln}",     // from `${n} shell${n === 1 ? '' : 's'}`
+```
+
+`{1:one|many}` picks the first word when that part is empty or "1", so it follows the English plural `s`. A part that is itself in the table is translated too, so "Visit Coral Reef" becomes "Korallenriff besuchen". Longer sentences are also tried piece by piece, so a toast that joins two known sentences needs no entry of its own.
+
+To add German for new text: play the new part in German, then type `[...trMissed]` in the browser console. It lists everything that reached the screen still in English. Add those lines to `de.js` under the file they came from. Names stay as they are and need no entry. Players are called "du".
+
+Things to watch:
+
+- Build text from whole sentences where you can. `'You found ' + n + ' shells'` translates; a sentence glued together from many small bits often does not.
+- German is longer. Leave room in fixed-width boxes, both in the page and on the canvas.
+- Elements with a `data-notr` attribute are never translated (the language buttons use it, so "English" and "Deutsch" always read as themselves).
+
 ## Testing
 
 There are no automated tests in the repository. While working, open `web/index.html` in a browser, play the new part, and keep the browser's console open: any error there is a bug. Before sending a change:
 
 - play every new favour from start to finish, in a fresh game (menu, New river) and in an old save;
+- switch to German in the menu, play the new part again and check `[...trMissed]` in the console;
 - run the name checks above;
 - build the Mac app (`./build.sh`) and, if you can, the Windows version (`windows/build.sh`).
 

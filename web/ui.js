@@ -42,8 +42,8 @@ const UI = {
 
   // ---- Conversation
   talk(id, lines, after) {
-    this.talkState = { id, lines, i: 0, after }; G.locked = true; G.talking = id;
-    $('#talk .who').textContent = FRIENDS[id].kind === FRIENDS[id].name ? FRIENDS[id].name : `${FRIENDS[id].name} the ${FRIENDS[id].kind.toLowerCase()}`; $('#talk').hidden = false; this.sayLine();
+    this.talkState = { id, lines: lines.map(tr), i: 0, after }; G.locked = true; G.talking = id; // German is swapped in here, before the letters type out
+    $('#talk .who').textContent = FRIENDS[id].kind === FRIENDS[id].name ? FRIENDS[id].name : trWho(FRIENDS[id].name, FRIENDS[id].kind); $('#talk').hidden = false; this.sayLine();
   },
   sayLine() {
     const s = this.talkState; s.shown = 0; $('#talk .line').textContent = ''; sound.play('talk', FRIENDS[s.id].pitch);
@@ -93,6 +93,7 @@ const UI = {
         <label>Sounds<input type="range" min="0" max="1" step="0.05" value="${S.opt.sfx}" data-opt="sfx"></label>
         <label>Come up for air<input type="checkbox" ${S.opt.breath ? 'checked' : ''} data-opt="breath"></label>
         <label>Save power (30 pictures a second)<input type="checkbox" ${S.opt.saver ? 'checked' : ''} data-opt="saver"></label>
+        <div class="langrow"><span>Language</span><span class="chips" data-notr><button data-lang="en" aria-pressed="${LANG === 'en'}">English</button><button data-lang="de" aria-pressed="${LANG === 'de'}">Deutsch</button></span></div>
         <h3>How to play</h3><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span><span>Swim and walk. Holding the mouse button works too.</span><span><kbd>Space</kbd></span><span>Pounce under water, leap at the surface, jump on land</span><span><kbd>F</kbd></span><span>Squirt water, aim with the arrows. Or hold the right mouse button.</span><span><kbd>R</kbd></span><span>Play with your favourite stone. Press again just before it lands.</span><span><kbd>C</kbd></span><span>Put on the next present</span><span><kbd>T</kbd></span><span>Workshop: make things and place them in the river</span><span><kbd>X</kbd></span><span>Take something you placed back</span><span><kbd>N</kbd></span><span>Your rice crackers. Press it again to eat the marked one.</span><span><kbd>P</kbd></span><span>Take a picture</span><span><kbd>G</kbd></span><span>End a party at home</span><span><kbd>E</kbd></span><span>Talk, build, use things</span><span><kbd>B</kbd><kbd>J</kbd></span><span>Build list and journal</span><span><kbd>H</kbd></span><span>Follow the current straight home</span><span>Map</span><span>Click a place you know to drift there</span><span><kbd>M</kbd></span><span>Sound on or off</span></div>
         <h3>Your river</h3><p>The game saves by itself.</p><div class="chips" style="margin-top:10px"><button data-reset>${this.sure ? 'Really delete this river and start over?' : 'Start a new river'}</button></div>`;
     }
@@ -188,6 +189,7 @@ $('#panel').addEventListener('click', e => {
   if (!t) return; const d = t.dataset;
   if (d.show) { UI.open = d.show; UI.paint(); $('#panel .sheet').scrollTop = 0; return sound.play('ui'); }
   if (d.place) { UI.hide(); return startPlacing(d.place); }
+  if (d.lang) { S.opt.lang = d.lang; setLang(d.lang); keepScroll(); return sound.play('ui'); }
   for (const [k, fn] of [['sell', v => sellTo(v)], ['sellall', v => sellTo(v, true)], ['buy', buyFrom], ['craft', craft], ['eat', eatCracker], ['treat', treatFriend], ['toast', startToast], ['hang', v => hangPhoto(+v)], ['drop', v => dropPhoto(+v)], ['tankin', tankIn], ['tankout', v => tankOut(+v)]]) if (d[k] !== undefined) { fn(d[k]); return keepScroll(); }
   if (t.dataset.build) { UI.hide(); build(BUILD[t.dataset.build]); } else if (t.dataset.outfit) { S.outfit = t.dataset.outfit; S.flags.wore = true; sound.play('pickup'); keepScroll(); } else if (t.dataset.stone) { S.stone = t.dataset.stone; sound.play('toc'); keepScroll(); } else if (t.hasAttribute('data-reset')) { if (!UI.sure) { UI.sure = true; UI.paint(); } else { UI.sure = false; UI.hide(); newRiver(); } }
 });

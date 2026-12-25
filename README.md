@@ -14,6 +14,8 @@ A cozy otter game for Mac and Windows. Swim the river, catch fish, help the neig
 
 **Any computer:** download this repository and open `web/index.html` in a browser.
 
+The game speaks English and German. It starts in your computer's language; switch with the buttons on the title screen or under Language in the menu (Esc).
+
 | Key | What it does |
 |-----|--------------|
 | WASD or arrows, or hold the mouse button | swim and walk |
@@ -126,6 +128,7 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 | `web/audio.js` | music and sounds, all generated |
 | `web/ui.js`, `web/main.js` | menus, saving, input |
 | `web/util.js` | small maths and drawing helpers every file uses |
+| `web/lang.js`, `web/de.js` | the language switch, and every German word |
 | `web/index.html`, `web/style.css` | the page that loads the scripts, the title screen, menus and HUD |
 | `app/main.swift` | the Mac window around it |
 
