@@ -61,6 +61,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (photo.on) { if (['Space', 'Enter', 'KeyE'].includes(e.code)) snap(); else if (e.code === 'Escape' || e.code === 'KeyP') stopPhoto(); else if (MOVE[e.code]) keys.add(e.code); return; }
   if (UI.talkState) { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(e.code)) UI.nextLine(); return; }
+  if (spy.on && e.code === 'Escape') return endSpy();
   if (e.code === 'Escape' && placing.id && !UI.open) return stopPlacing();
   if (e.code === 'KeyP' && !UI.open) return startPhoto();
   if (e.code === 'KeyT') return UI.show('craft');

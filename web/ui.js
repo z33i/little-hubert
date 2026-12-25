@@ -167,6 +167,7 @@ const UI = {
 
 // ---- What can E do right now?
 function findNear() {
+  if (spy.on) return { key: 'spy', label: 'Put the telescope away', act: endSpy };
   if (UI.talkState || G.locked) return null;
   if (ship.on) return shipNear();
   if (flying()) return restY(B.x, B.y) - B.y < 170 && !overRock(B.x) ? { key: 'hop', label: 'Hop out', act: leaveBalloon } : null;

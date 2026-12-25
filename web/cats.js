@@ -255,6 +255,7 @@ function catNear() {
   else if (atCats() && o.mode === 'land') {
     { const p = friendPos('nemo'), d = hypot(p.x - o.x, (p.y - o.y) * 0.7); if (d < 95 && carry.cool <= 0 && !catNews('nemo')) out.push([d * 0.3, { key: 'carry', label: 'Pick up Nemo', act: pickNemo }]); }
     { const p = friendPos('bambi'), d = hypot(p.x - o.x, (p.y - o.y) * 0.7); if (d < 95 && bambi.pet <= 0 && !catNews('bambi')) { if (haveRes('chicken')) out.push([d * 0.3, { key: 'feed', label: 'Give Bambi fresh chicken', act: feedBambi }]); else if (bambi.sleepy) out.push([d * 0.3, { key: 'lap', label: 'Lie down so Bambi can sleep on you', act: offerLap }]); else if (bambi.want <= 0) out.push([d * 0.3, { key: 'pet', label: 'Pet Bambi', act: petBambi }]); } }
+    { const d = Math.abs(o.x - LOOKOUT.x); if (d < 50) out.push([d * 0.6, { key: 'spy', label: 'Look through the telescope', act: () => startSpy('cats') }]); }
     if (S.met.saffron) { const d = Math.abs(o.x - COUNTER); if (d < 56) { const n = chickenPrice(); out.push([d * 0.5, { key: 'swap' + n, label: 'Swap fish for fresh chicken', cost: { fish: n }, act: swapChicken }]); } }
   }
   return out.sort((a, b) => a[0] - b[0])[0] || null;

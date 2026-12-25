@@ -24,7 +24,7 @@ function resize() {
 }
 
 function updateCamera(dt, snap) {
-  const cam = G.cam, inside = otter.x < -60;
+  const cam = G.cam, inside = otter.x < -60 && !spy.on;
   G.inside = snap ? +inside : damp(G.inside, inside ? 1 : 0, 3.2, dt);
   const cave = inGrotto(otter.x) && otter.y > -400; G.grot = snap ? +cave : damp(G.grot, cave ? 1 : 0, 3.2, dt);
   const wide = flying() || ship.on; G.high = snap ? +wide : damp(G.high, wide ? 1 : 0, 1.5, dt);
@@ -46,6 +46,7 @@ function updateCamera(dt, snap) {
   if (inHome2()) { const half = G.view.w / 2; tx = half > 920 ? H2.x : clamp(otter.x + otter.vx * 0.25, H2.x - 940 + half, H2.x + 940 - half); ty = H2.floor - 190; } // inside the shell house
   if (G.look && !inside && !flying()) { tx = G.look.x; ty = G.look.y; } // a moment to admire the dam
   if (launching()) { tx = ship.x + 70; ty = -110; } // watch her slide down the beach
+  if (spy.on) { tx = spy.x; ty = spy.y; } // looking through a telescope
   if (snap) { cam.x = tx; cam.y = ty; } else { cam.x = damp(cam.x, tx, 3.4, dt); cam.y = damp(cam.y, ty, 3.6, dt); }
 }
 
@@ -446,7 +447,7 @@ function render() {
   c.setTransform(s, 0, 0, s, -L * s, -T * s);
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   drawSky(c);
-  if (B < -700) return drawAloft(c, L, R, T, B);
+  if (B < -700) { drawAloft(c, L, R, T, B); return drawSpyLens(c); }
   if (T < -620) drawHighBack(c, L, R, T, B);
   if (R > 17000) drawBeam(c, L, R);
   drawMountain(c, L, R);
@@ -509,4 +510,5 @@ function render() {
   drawLight(c);
   drawParticles(c);
   drawOverhead(c);
+  drawSpyLens(c);
 }

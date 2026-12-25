@@ -12,7 +12,7 @@ function startPhoto() {
 function stopPhoto() { photo.on = false; keys.clear(); $('#hud').hidden = false; $('#finder').hidden = true; }
 function moveFinder() { const [w, h] = frameSize(), f = $('#finder .frame'); f.style.width = `${w}px`; f.style.height = `${h}px`; f.style.transform = `translate(-50%, -50%) translate(${photo.x}px, ${photo.y}px)`; }
 function updatePhoto(dt) { // the arrow keys move the frame while the river goes on
-  photo.cd -= dt; if (!photo.on) return; const [w, h] = frameSize();
+  updateSpy(dt); photo.cd -= dt; if (!photo.on) return; const [w, h] = frameSize();
   photo.x = clamp(photo.x + input.x * 420 * dt, -(G.sw - w) / 2, (G.sw - w) / 2); photo.y = clamp(photo.y + input.y * 420 * dt, -(G.sh - h) / 2, (G.sh - h) / 2);
   input.x = input.y = 0; input.jump = input.act = input.toss = false; moveFinder();
 }
@@ -97,7 +97,7 @@ BUILDS.push(
     } },
   { id: 'scope', room: 3, x: -1838, name: 'Telescope', cost: { wood: 2 }, cozy: 4, needs: 'buyScope', quiet: true, needText: 'Rocco sells one on the market boat', text: 'Looks out over the river and tells you what is going on today.',
     draw(c) { for (const x of [-20, 20, 2]) line(c, 0, -50, x, 0, WOODD, 5); c.save(); c.translate(0, -56); c.rotate(-0.55); rrect(c, -34, -7, 44, 14, 4); c.fillStyle = '#4f7f86'; c.fill(); rrect(c, 8, -9, 26, 18, 4); c.fillStyle = '#3c656b'; c.fill(); rrect(c, 32, -10.5, 6, 21, 2); c.fillStyle = '#e8c675'; c.fill(); rrect(c, -40, -5, 8, 10, 2); c.fill(); c.restore(); fillEll(c, 0, -52, 5, 5, '#e8c675'); },
-    use: { label: () => 'Look through the telescope', fn: () => lookAround() } },
+    use: { label: () => 'Look through the telescope', fn: () => startSpy('home') } },
 );
 for (const b of BUILDS) BUILD[b.id] = b;
 const hiddenBuild = b => b.quiet && !S.flags[b.needs]; // not even a ghost yet
@@ -106,5 +106,33 @@ function lookAround() {
   const list = [], guest = Object.keys(where).find(id => where[id].kind === 'trip'), q = treasure(), f = festTonight(), left = SEASON_DAYS - dayOfYear(S.day) % SEASON_DAYS;
   list.push(`The market boat lies at ${zoneAt(ROCCO.x).name}`); if (f) list.push(`they are hanging up lanterns at ${f.place}`); if (guest) list.push(`${FRIENDS[guest].name} is visiting ${where[guest].host}`); if (q) list.push(`something is buried in ${q.zone.name}`);
   UI.toast(`${SEASONS[seasonNow()].name}, ${left} more day${left > 1 ? 's' : ''}`, `${andList(list.slice(0, 3))}.`, 'home'); sound.play('ui');
+}
+// ---- Looking through a telescope: the view slides away through a round brass lens, the arrows steer it
+const spy = { on: false, kind: '', x: 0, y: 0, vx: 0, vy: 0, k: 0, t: 0 };
+const SPYRANGE = () => ({ home: { x: [150, 30000], y: [-520, 380] }, cats: { x: [LOOKOUT.x - 2600, LOOKOUT.x + 2600], y: [-1300, 300] } });
+function startSpy(kind) {
+  if (spy.on) return; Object.assign(spy, { on: true, kind, vx: 0, vy: 0, k: 0, t: 0 });
+  if (kind === 'home') { spy.x = 900; spy.y = -110; lookAround(); } else { spy.x = LOOKOUT.x + 280; spy.y = -90; UI.toast('The lookout', 'Is that the river down there? It looks so small from up here.', 'heart'); sound.play('ui'); }
+  G.locked = true; otter.vx = otter.vy = 0; updateCamera(0, true); bus.emit('telescope', { kind });
+}
+function endSpy() { if (!spy.on) return; spy.on = false; spy.k = 0; G.locked = false; input.jump = false; keys.clear(); input.x = input.y = 0; updateCamera(0, true); sound.play('ui'); }
+function updateSpy(dt) {
+  if (!spy.on) return; spy.t += dt; spy.k = Math.min(1, spy.k + dt * 2.6);
+  if ((spy.kind === 'home' && otter.x > -60) || (spy.kind === 'cats' && !atCats()) || UI.open) return endSpy();
+  if (input.jump && spy.t > 0.3) return endSpy();
+  const r = SPYRANGE()[spy.kind], held = Math.min(1, spy.t / 0.1), fast = (a, v) => a ? Math.min(2600, Math.max(500, Math.abs(v) + 1500 * dt)) * Math.sign(a) : 0;
+  spy.vx = damp(spy.vx, fast(input.x, spy.vx), input.x ? 30 : 6, dt) * held; spy.vy = damp(spy.vy, input.y * 420, 6, dt);
+  spy.x = clamp(spy.x + spy.vx * dt, r.x[0], r.x[1]); spy.y = clamp(spy.y + spy.vy * dt, r.y[0], r.y[1]);
+}
+function drawSpyLens(c) {
+  if (!spy.on) return; const w = G.sw, h = G.sh, cx = w / 2, cy = h / 2, k = 1 - Math.pow(1 - spy.k, 3), R = Math.min(w, h) * 0.44 * (0.25 + 0.75 * k);
+  c.save(); c.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#16100c'; c.beginPath(); c.rect(0, 0, w, h); c.arc(cx, cy, R, 0, TAU); c.fill('evenodd');
+  const g = c.createRadialGradient(cx, cy, R * 0.72, cx, cy, R); g.addColorStop(0, 'rgba(20,14,10,0)'); g.addColorStop(1, 'rgba(20,14,10,.55)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+  c.lineWidth = 16; c.strokeStyle = '#a87a36'; c.beginPath(); c.arc(cx, cy, R + 7, 0, TAU); c.stroke();
+  c.lineWidth = 3; c.strokeStyle = '#e8c675'; c.beginPath(); c.arc(cx, cy, R + 1, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,240,200,.35)'; c.beginPath(); c.arc(cx, cy, R + 13, Math.PI * 1.1, Math.PI * 1.45); c.stroke();
+  c.lineWidth = 10; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(cx, cy, R * 0.82, Math.PI * 1.15, Math.PI * 1.38); c.stroke();
+  c.globalAlpha = k * Math.max(0.55, smooth(6, 3, spy.t)); c.font = '600 14px ui-rounded, system-ui'; c.textAlign = 'center'; const s = '← → ↑ ↓ look around', tw = c.measureText(s).width, ty = cy + R - 84;
+  rrect(c, cx - tw / 2 - 14, ty - 17, tw + 28, 26, 13); c.fillStyle = 'rgba(30,22,16,.55)'; c.fill(); c.fillStyle = '#fff3dc'; c.fillText(s, cx, ty + 1); c.restore();
 }
 bus.on('build', d => { if (d.id === 'nest') bus.emit('nest'); });

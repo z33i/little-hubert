@@ -2913,6 +2913,11 @@ Object.assign(DE, {
   "carrots": "Karotten",
   "onion": "Zwiebel",
   "onions": "Zwiebeln",
+  // telescopes
+  "Put the telescope away": "Das Fernrohr weglegen",
+  "← → ↑ ↓ look around": "← → ↑ ↓ umschauen",
+  "The lookout": "Der Aussichtspunkt",
+  "Is that the river down there? It looks so small from up here.": "Ist das da unten der Fluss? Von hier oben sieht er so klein aus.",
   // ibiza.js
   "Flamingo": "Flamingo",
   "Welcome to Ibiza, cariño! White houses, blue sea and the best sunsets in the world.": "Willkommen auf Ibiza, cariño! Weiße Häuser, blaues Meer und die schönsten Sonnenuntergänge der Welt.",
