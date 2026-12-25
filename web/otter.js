@@ -312,6 +312,7 @@ function drawHat(c, w = S.outfit) {
   if (w === 'catears') return drawCatEars(c);
   if (w === 'eggshell') return drawEggHat(c);
   if (w === 'oranje') return drawOranjeHat(c);
+  if (w === 'tophat') return drawTopHat(c); if (w === 'muts') return drawMuts(c); if (w === 'sunnies') return drawSunnies(c); if (w === 'chefhat') return drawChefHat(c); if (w === 'glowband') return drawGlowband(c);
   if (w === 'lei') return drawLei(c);
   if (w === 'eyepatch') return drawEyepatch(c);
   if (w === 'headband') return drawHeadband(c);
@@ -357,7 +358,7 @@ function drawHat(c, w = S.outfit) {
 function drawOtter(c, o = otter) {
   const t = G.t;
   if (o.mode === 'land' || o.mode === 'fly' || o.mode === 'ride' || (o.mode === 'air' && o.glide > 0.5)) return drawUpright(c, o, t);
-  if (o.mode === 'nap') return o.lap ? drawLap(c, o, t) : o.sauna ? drawSaunaOtter(c, o, t) : drawNap(c, o, t);
+  if (o.mode === 'nap') return o.lap ? drawLap(c, o, t) : o.sauna ? drawSaunaOtter(c, o, t) : o.sunbed ? drawSunOtter(c, o, t) : o.floaty ? drawFloatyOtter(c, o, t) : drawNap(c, o, t);
   if (o.floating > 0.02) return drawFloat(c, o, t);
   const ch = o.chain, W = [10, 12.5, 13.5, 14, 14, 13, 11, 7, 5, 2.4];
   const flip = Math.cos(o.angle) < 0 ? -1 : 1, mer = o.mer || (o === otter && S.outfit === 'mertail' ? HUBTAIL : null);
@@ -429,7 +430,7 @@ function drawFloat(c, o, t) {
   if (mer) { c.fillStyle = HUBTAIL.tail; blob(c, [[-62, 1 + fl * 2], [-36, -11], [-18, -12], [-14, 0], [-18, 11], [-38, 9], [-62, 7 + fl * 2]]); c.fill(); for (let i = 0; i < 4; i++) fillEll(c, -16, -10 + i * 6.4, 4.4, 4.4, i % 2 ? HUBTAIL.scale : HUBTAIL.fin); } else { fillEll(c, -32, -11 + Math.sin(t * 2) * 1.5, 5, 8, FUR.paw, 0.2); fillEll(c, -23, -13 + Math.sin(t * 2 + 1) * 1.5, 5, 8, FUR.paw, 0.1); }
   // A favourite pebble resting on the belly
   const toss = Math.max(0, Math.sin(t * 1.9)) * 13 * k;
-  if (o === otter && nibble.on) drawSnack(c, 27, -19, t); else if (!play.on && !o.lap && !o.sauna) drawStone(c, S.stone, 5, -20 - toss, 0.8, toss * 0.1);
+  if (o === otter && nibble.on) drawSnack(c, 27, -19, t); else if (!play.on && !o.lap && !o.sauna && !o.sunbed && !o.floaty) drawStone(c, S.stone, 5, -20 - toss, 0.8, toss * 0.1);
   fillEll(c, 13, -13, 8, 3.8, FUR.paw, -0.5); fillEll(c, -3, -13, 8, 3.8, FUR.paw, 0.5);
   if (S.outfit === 'scarf') line(c, 27, -11, 29, 6, '#c9503f', 8);
   c.save(); c.translate(39, -6); c.rotate(-1.05); drawHead(c, t, true); if (o === otter) drawCraze(c, t); drawHat(c); drawRider(c, t, o); c.restore();

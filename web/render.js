@@ -172,7 +172,7 @@ function drawGround(c, L, R, B) {
   if (b <= a) return;
   const path = off => { c.beginPath(); c.moveTo(a, B + 20); for (let x = a; x <= b + 10; x += 10) c.lineTo(x, groundY(x) + off + (off ? Math.sin(x * 0.02 + off) * off * 0.16 : 0)); c.lineTo(b + 10, B + 20); c.closePath(); };
   const g = c.createLinearGradient(0, -40, 0, 1120);
-  const warm = warmHere(); g.addColorStop(0, mix('#b08a5c', '#ecd49c', warm)); g.addColorStop(0.12, mix('#d3b57f', '#f3e2b2', warm)); g.addColorStop(0.45, mix('#a3916f', '#c9b98e', warm)); g.addColorStop(1, '#4b5866');
+  const warm = sunnyHere(); g.addColorStop(0, mix('#b08a5c', '#ecd49c', warm)); g.addColorStop(0.12, mix('#d3b57f', '#f3e2b2', warm)); g.addColorStop(0.45, mix('#a3916f', '#c9b98e', warm)); g.addColorStop(1, '#4b5866');
   c.fillStyle = g; path(0); c.fill();
   c.fillStyle = 'rgba(88,60,42,.22)'; path(26); c.fill(); path(74); c.fill(); path(150); c.fill();
   for (let i = Math.floor(a / 42); i < b / 42; i++) { // stones in the soil
@@ -202,7 +202,7 @@ function drawIslandTrees(c, L, R) {
 }
 
 function drawPlatform(c, p) {
-  if (p.sky || ['dam', 'garden', 'market', 'raft', 'drum', 'farm', 'dutch'].includes(p.type) || String(p.id).startsWith('own')) return;
+  if (p.sky || ['dam', 'garden', 'market', 'raft', 'drum', 'farm', 'dutch', 'jetty'].includes(p.type) || String(p.id).startsWith('own')) return;
   const y = platY(p, p.x), n = sky.night * 0.4;
   c.save(); c.translate(p.x, y);
   if (p.type === 'log') {
@@ -390,7 +390,7 @@ function drawLight(c) {
     if (G.moon && ins < 0.5 && grot < 0.5) lights.push([G.moon[0], G.moon[1], 120, 0.95, '#cfd8ff', 0]);
     const o = (isBuilt('lantern') ? 330 : 175) + dressed() * 130;
     festLights(lights, L, R0); itemLights(lights, L, R0); if (ROCCO.x > L - 200 && ROCCO.x < R0 + 200 && ins < 0.5) lights.push([ROCCO.x + 64, -62, 170, 0.85, '#ffd98a', 0.34 * sky.night]);
-    deepLights(lights, L, R0, T, deepest); skyLights(lights, T); poleLights(lights, L, R0); catLights(lights, L, R0); birdLights(lights, L, R0); isleLights(lights, L, R0); coveLights(lights, L, R0); dutchLights(lights, L, R0); farmLights(lights, L, R0); home2Lights(lights, L, R0); if (S.flags.dam && L < 7900 && R0 > 7600) lights.push([DAM.x + 48, DAM.top - 23, 120, 0.8, '#ffd98a', 0.32 * sky.night]); if (dressed() > 0) lights.push([otter.mx + Math.cos(otter.angle) * 190, otter.my + Math.sin(otter.angle) * 190, 250, 0.7 * dressed(), '#fff3c8', 0.1 * smooth(500, 1000, otter.y)]);
+    deepLights(lights, L, R0, T, deepest); skyLights(lights, T); poleLights(lights, L, R0); catLights(lights, L, R0); birdLights(lights, L, R0); isleLights(lights, L, R0); coveLights(lights, L, R0); dutchLights(lights, L, R0); italyLights(lights, L, R0); ibizaLights(lights, L, R0); juniDenLights(lights, L, R0); lakeLights(lights, L, R0); harbourLights(lights, L, R0); farmLights(lights, L, R0); home2Lights(lights, L, R0); if (S.flags.dam && L < 7900 && R0 > 7600) lights.push([DAM.x + 48, DAM.top - 23, 120, 0.8, '#ffd98a', 0.32 * sky.night]); if (dressed() > 0) lights.push([otter.mx + Math.cos(otter.angle) * 190, otter.my + Math.sin(otter.angle) * 190, 250, 0.7 * dressed(), '#fff3c8', 0.1 * smooth(500, 1000, otter.y)]);
     if (S.outfit === 'angler') lights.push([otter.mx, otter.my - 20, 300, 0.85, '#ffe9a8', 0.22 * Math.max(sky.night, smooth(400, 900, otter.y))]);
     lights.push([otter.mx, otter.my, o, 0.9, '#ffe9b0', isBuilt('lantern') ? 0.08 : 0]);
     if (ins > 0.1) { lights.push([-250, 60, 230, 0.7, '#bff0e0', 0.1]); for (const b of BUILDS) if (b.light && isBuilt(b.id) && !(b.id === 'hearth' && G.doused > 0)) { const [bx, by, r, col, a] = b.light, f = b.id === 'hearth' ? 1 + Math.sin(G.t * 11) * 0.03 + Math.sin(G.t * 7) * 0.03 : 1; lights.push([b.x + bx, HUBERT.floor + by, r * f, 0.95, col, a * 0.55]); } }
@@ -456,7 +456,7 @@ function render() {
   drawPlants(c, L, R);
   drawWreck(c, L, R);
   drawKelp(c, L, R, false); drawReef(c, L, R); drawStars(c, L, R);
-  drawIsleBack(c, L, R); drawDutchBack(c, L, R);
+  drawIsleBack(c, L, R); drawDutchBack(c, L, R); drawItalyBack(c, L, R); drawIbizaBack(c, L, R);
   drawGarden(c, L, R); drawMill(c, L, R); drawBay(c, L, R);
   drawIslandTrees(c, L, R);
   for (const f of fruits) if (f.state === 'hang' && f.x > L - 20 && f.x < R + 20) drawFruit(c, f);
@@ -465,12 +465,12 @@ function render() {
   if (B > 0) { const g = c.createLinearGradient(0, 0, 0, 1100); g.addColorStop(0, css(sky.wt, 0)); g.addColorStop(0.12, css(sky.wt, 0.18)); g.addColorStop(1, css(sky.wd, 0.5 - 0.34 * merHere())); c.fillStyle = g; c.fillRect(Math.max(0, L), 0, w + 20, B); }
   { const k = deepTint(); if (k > 0) { c.fillStyle = css('#2a1c5e', 0.42 * k * (1 - cityGlow(G.cam.x) * 0.75)); c.fillRect(L, T, w, h); } }
   drawDeep(c, L, R); drawPartSpots(c, L, R); drawPlaced(c, L, R, 'bed');
-  for (const p of livePlatforms()) if (p.type !== 'rock' && p.type !== 'pillar' && p.x > L - 160 && p.x < R + 160) drawPlatform(c, p);
-  drawSeasonThings(c, L, R); drawPlaced(c, L, R, 'land'); drawPlaced(c, L, R, 'float'); drawGardenRaft(c, L, R); drawFarm(c, L, R); drawMarket(c, L, R); drawFestival(c, L, R);
+  for (const p of livePlatforms()) if (p.type !== 'rock' && p.type !== 'pillar' && p.x + (p.w || 0) / 2 > L - 160 && p.x - (p.w || 0) / 2 < R + 160) drawPlatform(c, p); // by its edges: wide sheets of lake ice must not pop in and out at the screen edge
+  drawSeasonThings(c, L, R); drawJuniDen(c, L, R); drawPlaced(c, L, R, 'land'); drawPlaced(c, L, R, 'float'); drawGardenRaft(c, L, R); drawFarm(c, L, R); drawMarket(c, L, R); drawFestival(c, L, R);
   if (S.perks.slide && R > 6700 && L < 7050) drawSlide(c);
   for (const n of nodes) if (n.x > L - 40 && n.x < R + 40) drawNode(c, n);
   for (const b of iceBlocks) if (b.x > L - 40 && b.x < R + 40) drawIceBlock(c, b);
-  drawTropic(c, L, R); drawCove(c, L, R); drawDutch(c, L, R); drawStoneSpots(c, L, R); drawGifts(c, L, R);
+  drawTropic(c, L, R); drawCove(c, L, R); drawDutch(c, L, R); drawItaly(c, L, R); drawIbiza(c, L, R); drawStoneSpots(c, L, R); drawGifts(c, L, R);
   for (const b of buds) if (b.x > L - 40 && b.x < R + 40) drawBud(c, b);
   for (const f of fruits) if (f.state !== 'hang' && f.x > L - 20 && f.x < R + 20) drawFruit(c, f);
   for (const id in FRIENDS) if (!atParty(id) && id !== 'juni' && !isGuest(id)) if (Math.abs(friendPos(id).x - G.cam.x) < w / 2 + (id === 'wilma' ? 360 : id === 'tula' ? 240 : 120)) drawFriend(c, id);
@@ -497,7 +497,7 @@ function render() {
     c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = css(mixArr('#f3fffa', sky.hor, 0.35), 0.75); c.stroke();
     c.lineCap = 'round'; for (let i = Math.floor(a / 130); i < R / 130; i++) { const x = i * 130 + hash(i) * 90 + Math.sin(G.t * 0.5 + i) * 20, y = surfaceY(x) + 8 + hash(i + 3) * 10; if (x > a && groundY(x) > 25) line(c, x, y, x + 20 + hash(i + 1) * 26, y, css('#ffffff', 0.16 + 0.12 * Math.sin(G.t * 1.6 + i)), 2.4); }
   }
-  drawCrackFront(c, L, R); drawShipFront(c, L, R); drawIsleFront(c, L, R); drawDutchFront(c, L, R); drawSeaMount(c, L, R, T, B);
+  drawJuniDenFront(c, L, R); drawCrackFront(c, L, R); drawShipFront(c, L, R); drawIsleFront(c, L, R); drawDutchFront(c, L, R); drawItalyFront(c, L, R); drawIbizaFront(c, L, R); drawSeaMount(c, L, R, T, B);
   drawGrottoFront(c, L, R); drawFallsWater(c, L, R);
   if (sky.night > 0.4) for (const f of fireflies) if (f.t <= 0 && f.x > L && f.x < R) fillEll(c, f.x, f.y, 2.6, 2.6, css('#fff3a0', (0.55 + 0.45 * Math.sin(G.t * 3 + f.ph)) * sky.night * (1 - G.rain * 0.8)));
   if (G.rain > 0.03 && snowy() < 0.9 && G.inside < 0.9 && G.grot < 0.9) { // in winter it snows instead

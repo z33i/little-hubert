@@ -61,6 +61,18 @@ Past Pirate Cove the water turns grey and cool: this is the North Sea, with seal
 
 Next to the IJsselmeer lies Amsterdam: quays, grachten, leaning canal houses, bridges with bicycles, a station and a houseboat. Koos the coot wants the bikes fished out of the canals. Once the stage on the Prinsengracht is built, Guus gives a concert there in the evening, with three songs, lanterns, boats full of listeners and all his friends from the polder on the quays. Press E to sing along. After that he plays there every evening.
 
+After the first concert it rains, and Guus dreams of a hall with a roof. Together with the neighbours you turn the old warehouse at the end of the last quay into the Meeuwenzaal: wash its windows, get a roof plan from Captain Tusk (a roof is a ship upside down), wool cushions from Bram's sheep, the chandelier from Koos' nest and a curtain from Femke's old mill sails, then invite everyone to opening night. Walk inside and the front wall fades away. From then on Guus plays in the hall when it rains or snows.
+
+Once the hall is open, more neighbours want to play there. Osen gives you an empty cracker tin to drum on, and you drum along with Guus by pressing Space on the beat. Build a pool on the stage for the merotter choir, barrels for Captain Tusk's shanty night and a bell rack for the elves from the North Pole. After that the acts take turns on hall nights. At Pirate Cove you build Tusk a jetty and a little lighthouse, and then he sails Shelby, Paco and Mango to Amsterdam on hall nights.
+
+In Holland the neighbourhood grows together. In winter the lake freezes: Kees builds a koek-en-zopie stall on the ice, Femke makes lanterns and Koos guards the finish line, and you skate the tour from the dike to Amsterdam. Oma Tineke starts a vegetable garden on the quay with seeds from Kees and the hens. Water the beds with a squirt, harvest them the next morning and cook hutspot for everyone in the Meeuwenzaal.
+
+Behind the hall stand the Alps, far too steep to climb, so a night train runs from the end of the last quay through a tunnel to Portodolce, a little town on the Italian coast. Pina the pelican runs Bar Pina: pizza (once you bring wood for her oven), panini and espresso, which gives you zoomies. Lucia the gecko sells gelato. Eskil, a moose from far up north, finds the espresso far too dark (“liquid coal”); bring him one anyway, help him make a V60 coffee cone, pick coffee cherries for a light roast, and brew a fruity V60 with him step by step. Marco the wild boar dreams of a restaurant with just one dish: help him build Tiramisù da Marco, gather eggs, cocoa, flour and espresso, layer the tiramisù together and come to the opening night.
+
+Below the town lies Spiaggia del Sole. Lie down on a sunbed, put on sunscreen, and Lucia brings you a fruit cocktail with a little umbrella and a cone of fries. Next to the sunbeds is a bucket and spade for the sandcastle game: press Space to drop each floor of sand onto the one below. Whatever hangs over the edge falls off, so the castle gets narrower, and eight floors earn towers and a flag. Past the beach lies the warm Mare Azzurro. Dolphins leap alongside you, sardines swim in schools, old Roman amphorae on the seabed hold shells and now and then a pearl, and you can lie on a pink flamingo float.
+
+On the far side of the sea is Ibiza, with white houses on the hill. Flor the flamingo opens a smoothie bar once you bring her fruit. DJ Otto the octopus lost his records when his boat tipped over: find all four on the seabed, then build Club Pulpo with him: a dance floor, lights with lasers and a disco ball, and a foam cannon (Bruno knows how). After dark the rave starts and the neighbours from Portodolce come to dance. Press E on the dance floor to dance and Space on every beat to fill the vibe meter, then Otto drops the beat: foam, confetti and lasers everywhere. The rave goes on every night until it gets late.
+
 Guus Meeuwis is an affectionate nod to the Dutch singer, drawn as a seagull because *meeuw* means gull. This is a fan cameo, and the game has nothing to do with him or his label. His songs in the game, words and music, were written for it.
 
 Bruno the beaver finally gets his dam, in three favours: tow three big logs to the stakes (E grabs a log), bring stones, reeds and wood, then plug five leaks. A little door in the dam keeps the river open. Behind it lies a pond with a lodge, two beaver kits and the Pond Tench.
@@ -72,6 +84,8 @@ Seasons change every three days. Each has its own colours, its own fish and its 
 The workshop (T) makes 17 things: rafts, water lilies, lantern buoys, stone arches, a fish hotel, shell lamps, bubble stones that give air, a sandcastle, benches, campfires and more. Press E to place one, X to take it back. The plans for five of them have to be found, earned or bought. Up to 80 can stand in the river.
 
 Juni, another young otter, turns up on the log in the Home Pool after five favours. Juni can swim along everywhere, holds paws while floating, and moves in if you build a nest.
+
+Later Juni gets her own house on her old log. Every neighbour brings one thing for it: a bed from Bruno, a quilt from Mabel, a firefly lamp from Luma, a reed rug from Hector and a shell wind chime from Pip. Then you can sleep over.
 
 Rocco the raccoon has a market boat that moves every two days. A floating garden in the Home Pool grows something else in every season and is watered by squirting. Bottles with treasure maps drift down the river now and then. Neighbours sleep at night, visit each other, and drop by at home. Once everybody in an area has been helped, they hold a festival in the evening.
 
@@ -114,6 +128,14 @@ The game is plain JavaScript in `web/`, with no libraries. After a change, run `
 | `web/birds.js` | the Duck and Hen Kingdom: its birds, foods, ducklings and pictures |
 | `web/ijssel.js` | the North Sea, the dike, the IJsselmeer and the polder of Marken: windmill, sheep, stroopwafels, poffertjes, Guus' lighthouse |
 | `web/amsterdam.js` | Amsterdam: quays, canals, bridges, Koos, the stage and Guus' concert |
+| `web/hall.js` | the Meeuwenzaal, Guus' concert hall, built with the neighbours |
+| `web/hallnights.js` | nights in the hall: Hubert's drum, the merotter choir, shanty night, the elves' bells |
+| `web/harbour.js` | the jetty and lighthouse at Pirate Cove, and Tusk's ferry to the hall |
+| `web/buurt.js` | the skating route on the frozen lake, the garden on the quay and the hutspot dinner |
+| `web/juniden.js` | Juni's house on her log, furnished by the neighbours |
+| `web/italia.js` | the Alps and the night train, Portodolce with Bar Pina, Eskil's V60, Lucia's gelato and Marco's tiramisù restaurant |
+| `web/spiaggia.js` | the beach: sunbeds with sunscreen, a cocktail and fries, and the sandcastle game |
+| `web/ibiza.js` | the Mare Azzurro (dolphins, amphorae, new fish, the flamingo float) and Ibiza: Flor's smoothie bar and the rave at Club Pulpo |
 | `web/seasons.js` | the four seasons, ice, leaves, snow |
 | `web/visits.js` | daily routines, guests, festivals |
 | `web/juni.js` | Juni, the other otter |

@@ -30,7 +30,7 @@ There is no bundler and no modules. `index.html` loads the scripts one after ano
 3. `audio.js`: all sound is generated, nothing is a file
 4. `world.js`: the river's shape, zones, gatherable things, platforms, sky, `updateWorld`
 5. `creatures.js`, `otter.js`, `hubert.js`, `quests.js`, `squirt.js`
-6. the places, from the cave outwards: `beyond.js`, `stone.js`, `sea.js`, `deep.js`, `clouds.js`, `dam.js`, `seasons.js`, `visits.js`, `juni.js`, `market.js`, `garden.js`, `craft.js`, `photo.js`, `merotters.js`, `northpole.js`, `cats.js`, `island.js`, `pirate.js`, `crackers.js`, `shellhome.js`, `birds.js`, `ijssel.js`, `amsterdam.js`
+6. the places, from the cave outwards: `beyond.js`, `stone.js`, `sea.js`, `deep.js`, `clouds.js`, `dam.js`, `seasons.js`, `visits.js`, `juni.js`, `market.js`, `garden.js`, `craft.js`, `photo.js`, `merotters.js`, `northpole.js`, `cats.js`, `island.js`, `pirate.js`, `crackers.js`, `shellhome.js`, `birds.js`, `ijssel.js`, `amsterdam.js`, `hall.js`, `hallnights.js`, `harbour.js`, `buurt.js`, `juniden.js`, `italia.js`, `spiaggia.js`, `ibiza.js`
 7. `render.js`: draws a frame, in layers
 8. `ui.js`: HUD, dialogs, map, the E prompt (`findNear`)
 9. `main.js`: the save, input, and the frame loop
@@ -66,7 +66,7 @@ Two consequences:
 
 ## Coordinates
 
-- x grows to the right. The cave is around x 0, and the world ends at `WORLD_R` in `world.js` (about 69 700, at the far end of Amsterdam).
+- x grows to the right. The cave is around x 0, and the world ends at `WORLD_R` in `world.js` (about 82 600, in the sea past Ibiza). Amsterdam ends at `AMSEND` (69 700). Between it and `ITAX0` (70 920) stand the Alps: `floorAt` gives -9999 there, so only the night train in `italia.js` goes through.
 - y grows **downwards**. 0 is the water surface, negative y is above it. `SKYLINE = -1550` is where the sky regions (clouds, North Pole, Cat and Duck Kingdom) start.
 - The ground is a list of points, `GROUND_PTS` in `world.js`, read by `groundY(x)`. A point with negative y is land above the water; positive is a riverbed. The otter walks on land and climbs out where the ground is close to the surface.
 - `ZONES` names stretches of x. Swimming into one discovers it, and the map can then drift you there (`ARRIVE` says where you land; it must be in water).
@@ -89,7 +89,7 @@ Every region since the Cat Kingdom is one file that adds itself to shared tables
 
 **In its own file**
 - Neighbours: `Object.assign(FRIENDS, { id: { name, kind, x, y, r, pitch, col, top, myregion: true } })`, and a `drawMyFriend(c, id, t, talk, eye, dozing)`.
-- Favours: `QUESTS[id] = [{ title, need, ask: [...], done: [...], reward: { shell, pearl, crystal, flag, outfit, text } }]`, where `need` is `{ items: {...} }` or `{ event, n }`. Event favours count `bus.emit('event')` calls.
+- Favours: `QUESTS[id] = [{ title, need, ask: [...], done: [...], reward: { shell, pearl, crystal, flag, outfit, text } }]`, where `need` is `{ items: {...} }` or `{ event, n }`. Event favours count `bus.emit('event')` calls. Add `visit: 'id'` (or a list of ids) to send Hubert to other neighbours first; what each one says goes in `visitLines` (an array, or a function of the id). `hall.js` uses this for its favours. Add `wait: () => true or false` to hold a favour back until something else is done (Tusk's ferry waits for the hall to open); until then the neighbour just chats. Platforms that only exist once something is built go in `PLATS_IF` with a `when` function (the jetty).
 - Little tasks (`TASKS`), hints (`MORE_HINTS`), chatter (`SMALLTALK`), what neighbours say when squirted (`SOAK`), new items (`RES`), outfits (`OUTFITS`, `GIVER`).
 - Things to gather: push onto `nodes`; currents onto `vents`; floors onto `platforms`.
 - `updateMine(dt)`, `drawMine…(c, L, R)` for the layers it uses, `mineLights(lights, L, R)`.

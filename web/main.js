@@ -114,6 +114,7 @@ function travel(id) {
   if (id === 'cats') return drift(() => { placeAtHome(); arriveAtCats(); });
   if (id === 'birds') return drift(() => { placeAtHome(); arriveAtBirds(); });
   if (id === 'pole') return drift(() => { placeAtHome(); arriveAtPole(); });
+  if (id === 'portodolce' || id === 'spiaggia' || id === 'ibiza') return drift(() => { placeAtHome(); const x = ARRIVE[id]; Object.assign(otter, { x, y: groundY(x), mode: 'land', angle: 0, face: 1 }); }); // on the land in Italy
   if (id === 'clouds') return drift(() => { placeAtHome(); Object.assign(otter, { x: 7290, y: cloudTop(7290), mode: 'land', face: 1 }); Object.assign(B, { x: 7420, y: cloudTop(7420), vx: 0, vy: 0 }); });
   drift(() => { placeAtHome(); Object.assign(otter, { x: ARRIVE[id], y: id === 'city' ? 2680 : id === 'pearls' ? 3040 : id === 'palace' ? 3140 : id === 'trench' && S.perks.scuba ? 1150 : 8, mode: 'swim', angle: 0 }); });
 }

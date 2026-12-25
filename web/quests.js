@@ -2,6 +2,7 @@
 // Favours for the neighbours, and the small tasks that are always waiting.
 
 // need: {items}, {event,n}, {flag}. 'fish:perch' means that exact species.
+// need.visit: 'id' or [ids], neighbours to talk to while the favour is open (what they say is in visitLines); it can go with items.
 const QUESTS = {
   hector: [
     { title: 'Three Silver Minnows for Hector', need: { items: { 'fish:minnow': 3 } },
@@ -153,19 +154,24 @@ const DAMTALK = ['I wrote to my mother. It was a very long letter.', 'Sometimes 
 const tracksOf = id => (id === 'bruno' && S.quests.bruno >= 3 ? ['dam', 'bruno'] : [id]);
 const hostOf = track => (track === 'dam' ? 'bruno' : track);
 const trackOf = id => { const t = tracksOf(id); return t.find(questReady) || t.find(k => questOf(k) && !S.active[k]) || t.find(questOf) || t[t.length - 1]; };
-const questOf = id => QUESTS[id][S.quests[id] || 0];
+// A favour with wait: () => false is not offered yet (say, until a building elsewhere is finished); the friend just chats.
+const questOf = id => { const q = QUESTS[id][S.quests[id] || 0]; return q && q.wait && !S.active[id] && !q.wait() ? undefined : q; };
 const progressOf = id => (S.active[id] ? S.active[id].p : 0);
 function itemHave(k) { return k.startsWith('fish:') ? (S.fish[k.slice(5)] ? S.fish[k.slice(5)].have : 0) : haveRes(k); }
+const visitsOf = id => [].concat(questOf(id).need.visit || []);
+const visitsLeft = id => visitsOf(id).filter(w => !(S.active[id] && S.active[id].met || []).includes(w)).length;
 function questReady(id) {
   const q = questOf(id);
-  if (!q || !S.active[id]) return false;
+  if (!q || !S.active[id] || visitsLeft(id)) return false;
   if (q.need.items) return Object.entries(q.need.items).every(([k, n]) => itemHave(k) >= n);
   if (q.need.flag) return !!S.flags[q.need.flag];
+  if (q.need.visit && !q.need.event) return true;
   return progressOf(id) >= (q.need.n || q.need.streak);
 }
 function questProgress(id) {
-  const q = questOf(id);
-  if (q.need.items) return Object.entries(q.need.items).map(([k, n]) => [Math.min(n, itemHave(k)), n]).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  const q = questOf(id), v = visitsOf(id).length, met = [v - visitsLeft(id), v];
+  if (q.need.items) return Object.entries(q.need.items).map(([k, n]) => [Math.min(n, itemHave(k)), n]).reduce((a, b) => [a[0] + b[0], a[1] + b[1]], met);
+  if (q.need.visit && !q.need.event) return met;
   if (q.need.flag) return [S.flags[q.need.flag] ? 1 : 0, 1];
   const n = q.need.n || q.need.streak; return [Math.min(n, progressOf(id)), n];
 }
@@ -176,6 +182,7 @@ function talkTo(id) {
   S.met[id] = true; bus.emit('talk', { who: id }); otter.face = friendPos(id).x > otter.x ? 1 : -1;
   if (first) S.stats.friends = Object.keys(S.met).length;
   if (atParty(id)) return UI.talk(id, [PARTY_LINES[id]]);
+  if (visitFor(id)) return;
   if (giveGift(id)) return;
   const tr = trackOf(id), q = questOf(tr), news = q && (questReady(tr) || !S.active[tr]);
   if (where[id] && !news) { if (where[id].kind === 'guest') return greetGuest(id); return UI.talk(id, [atFest(id) ? pick(FEST_LINES) : tripLine(id)]); }
@@ -189,6 +196,14 @@ function talkTo(id) {
   delete S.active[tr]; S.quests[tr] = (S.quests[tr] || 0) + 1;
   UI.dirty = true;
   UI.talk(id, q.done, () => reward(id, q.reward));
+}
+function visitFor(id) { // somebody asked Hubert to come and talk to this neighbour
+  const k = Object.keys(S.active).find(k => questOf(k) && visitsOf(k).includes(id) && !(S.active[k].met || []).includes(id));
+  if (!k) return false;
+  const q = questOf(k), lines = typeof q.visitLines === 'function' ? q.visitLines(id) : q.visitLines;
+  (S.active[k].met = S.active[k].met || []).push(id); UI.dirty = true; saveGame();
+  UI.talk(id, lines, () => { if (questReady(k)) UI.toast(`Tell ${FRIENDS[hostOf(k)].name} the good news`, q.title, 'heart'); });
+  return true;
 }
 function reward(id, r) {
   const p = friendPos(id), got = [];

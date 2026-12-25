@@ -2,7 +2,7 @@
 // The river: shape of the ground, water, platforms, things to gather, time and weather.
 // Units: y grows downward and 0 is the water surface. 100 units = 1 metre.
 
-const WORLD_R = 69700, LAND_END = 70300;
+const WORLD_R = 82600, LAND_END = 83200, AMSEND = 69700, ITAX0 = 70920; // Amsterdam ends at AMSEND; the Alps stand between it and Italy, which begins at ITAX0
 const GROUND_PTS = [
   [0, 236], [200, 330], [700, 390], [1200, 330], [1500, 190], [1800, 150], [2000, 44], [2080, -30], [2260, -34], [2345, 44],
   [2600, 170], [2950, 210], [3300, 430], [3700, 400], [3850, 70], [3930, -28], [4130, -32], [4210, 60], [4450, 300], [4750, 700],
@@ -28,7 +28,12 @@ const GROUND_PTS = [
   // Holland: the North Sea and its sandbank, the long dike, the IJsselmeer with the polder of Marken, then Amsterdam and its canals
   [55900, 620], [56300, 540], [56480, 240], [56580, 60], [56650, -12], [56700, -18], [56960, -20], [57020, -12], [57090, 60], [57200, 260], [57400, 420], [57560, 330], [57660, 140], [57740, -20], [57820, -110], [57880, -134], [58320, -134], [58380, -110], [58460, -20], [58540, 60], [58660, 180], [58900, 240],
   [59300, 270], [59800, 260], [60100, 200], [60250, 60], [60330, -20], [60380, -34], [61000, -36], [61700, -34], [62300, -36], [62660, -34], [62740, -20], [62820, 60], [62960, 200], [63300, 250], [63700, 270], [64100, 250], [64400, 160], [64520, 50], [64590, -20], [64630, -32],
-  [65700, -32], [65724, 14], [65744, 210], [66056, 210], [66076, 14], [66100, -32], [66900, -32], [66924, 14], [66944, 220], [67576, 220], [67596, 14], [67620, -32], [68400, -32], [68424, 14], [68444, 210], [68756, 210], [68776, 14], [68800, -32], [70300, -32],
+  [65700, -32], [65724, 14], [65744, 210], [66056, 210], [66076, 14], [66100, -32], [66900, -32], [66924, 14], [66944, 220], [67576, 220], [67596, 14], [67620, -32], [68400, -32], [68424, 14], [68444, 210], [68756, 210], [68776, 14], [68800, -32], [69700, -32],
+  // The Alps (only the night train goes through), then Portodolce on the Italian coast: the town, the beach and the warm sea
+  [69740, -90], [69820, -330], [69980, -560], [70200, -700], [70420, -740], [70640, -600], [70800, -330], [70880, -90], [70920, -32], [72380, -32],
+  [72460, -26], [72900, -20], [73400, -14], [73800, -8], [74050, -2], [74200, 30], [74450, 120], [74800, 240], [75300, 330], [75900, 380], [76600, 420], [77200, 360], [77600, 210], [77900, 70], [78100, -2], [78250, -22], [78400, -30],
+  // Ibiza: a white island with Club Pulpo on its beach, then the open sea to the end of the world
+  [80600, -30], [80760, -8], [80900, 60], [81200, 210], [81800, 330], [82400, 360], [83200, 340],
 ];
 const GSTEP = 10;
 const groundArr = (() => {
@@ -71,7 +76,7 @@ function roomCeil(r, x) {
   return HUBERT.floor - 138 - 190 * Math.pow(Math.sin(Math.PI * t), 0.38);
 }
 function floorAt(x) {
-  if (x >= 0) return x > WORLD_R || (x > CAVERN.b && x < WARM + 36) ? -9999 : groundY(x);
+  if (x >= 0) return x > WORLD_R || (x > CAVERN.b && x < WARM + 36) || (x > AMSEND && x < ITAX0) ? -9999 : groundY(x);
   if (x > HUBERT.poolL) return HUBERT.tunnelFloor;
   return x > hubertLeft() + 14 ? HUBERT.floor : -9999;
 }
@@ -118,11 +123,15 @@ const ZONES = [
   { id: 'northsea', name: 'North Sea', a: 55300, b: 57600 },
   { id: 'dike', name: 'Afsluitdijk', a: 57600, b: 58800 },
   { id: 'ijssel', name: 'IJsselmeer', a: 58800, b: 64500 },
-  { id: 'amsterdam', name: 'Amsterdam', a: 64500, b: 70300 },
+  { id: 'amsterdam', name: 'Amsterdam', a: 64500, b: 69800 },
+  { id: 'portodolce', name: 'Portodolce', a: 69800, b: 72400 },
+  { id: 'spiaggia', name: 'Spiaggia del Sole', a: 72400, b: 74300 },
+  { id: 'mare', name: 'Mare Azzurro', a: 74300, b: 77900 },
+  { id: 'ibiza', name: 'Ibiza', a: 77900, b: 83200 },
 ];
 const zoneAt = x => (x < 0 ? { id: 'hubert', name: S.homeName } : ZONES.find(z => x >= z.a && x < z.b) || ZONES[ZONES.length - 1]);
 // Where you arrive when you drift to a place on the map
-const ARRIVE = { home: 300, reeds: 1620, lily: 3000, deep: 4900, bend: 6560, falls: 8050, grotto: 9210, blossom: 10560, garden: 12480, mill: 14570, bay: 16500, kelp: 18800, reef: 21150, frost: 23850, stars: 26300, trench: 29800, city: 31850, pearls: 36300, palace: 39180, strait: 42350, lagoon: 44150, isle: 46260, drop: 49900, cove: 51960, northsea: 55700, dike: 57500, ijssel: 59600, amsterdam: 64400 };
+const ARRIVE = { home: 300, reeds: 1620, lily: 3000, deep: 4900, bend: 6560, falls: 8050, grotto: 9210, blossom: 10560, garden: 12480, mill: 14570, bay: 16500, kelp: 18800, reef: 21150, frost: 23850, stars: 26300, trench: 29800, city: 31850, pearls: 36300, palace: 39180, strait: 42350, lagoon: 44150, isle: 46260, drop: 49900, cove: 51960, northsea: 55700, dike: 57500, ijssel: 59600, amsterdam: 64400, portodolce: 71100, spiaggia: 72600, mare: 75000, ibiza: 78600 };
 
 // ---- One-way platforms: land on top, swim up through them.
 const PADS = [3070, 3190, 3315, 3430, 3700, 3790];
@@ -147,8 +156,9 @@ const platforms = [
 const SLIDE = { x0: 6990, y0: -196, x1: 6740, y1: -40 };
 const slideSteps = [{ x: 7075, w: 90, y: -86, type: 'deck' }, { x: 6990, w: 90, y: -150, type: 'deck' }];
 const slideTop = { x: 6975, w: 70, y: -196, type: 'deck' };
+const PLATS_IF = []; // platforms that are only there once something is built: { ...platform, when: () => true or false }
 const livePlatforms = () => {
-  let p = platforms.concat(POLEPLATS, CATPLATS, S.perks.slide ? [...slideSteps, slideTop] : []); if (damSolid()) p = p.concat(DAMTOP);
+  let p = platforms.concat(PLATS_IF.filter(q => q.when()), POLEPLATS, CATPLATS, S.perks.slide ? [...slideSteps, slideTop] : []); if (damSolid()) p = p.concat(DAMTOP);
   p = p.concat(MARKETDECK, ownPlats, S.garden ? GARDEN : [], iceOut() ? SHEETS.filter(q => !ownPlats.some(k => Math.abs(k.x - q.x) < (k.w + q.w) / 2) && Math.abs(q.x - ROCCO.x) > 220) : []);
   return S.perks.balloon ? p.concat(DOCK, S.flags.rainbow ? BOW : [], CLOUDS) : p;
 };
@@ -311,7 +321,7 @@ function updateWorld(dt) {
   }
   for (let i = floats.length - 1; i >= 0; i--) { floats[i].t += dt; if (floats[i].t > (floats[i].fish ? 2.8 : 1.9)) floats.splice(i, 1); }
 
-  updateBeyond(dt); updateSea(dt); updateDeep(dt); updateClouds(dt); updateDam(dt); updateSeasons(dt); updateVisits(dt); updateMarket(dt); updateGarden(dt); updateItems(dt); updatePole(dt); updateCats(dt); updateBirds(dt); updateDutch(dt); updateIsle(dt); updatePirate(dt); updateCrackers(dt); updateHome2(dt);
+  updateBeyond(dt); updateSea(dt); updateDeep(dt); updateClouds(dt); updateDam(dt); updateSeasons(dt); updateVisits(dt); updateMarket(dt); updateGarden(dt); updateItems(dt); updatePole(dt); updateCats(dt); updateBirds(dt); updateDutch(dt); updateItaly(dt); updateIbiza(dt); updateIsle(dt); updatePirate(dt); updateCrackers(dt); updateHome2(dt);
   // Ambience near the falls
   if (Math.abs(8960 - G.cam.x) < 1100 && Math.random() < dt * 30) {
     part('spark', rand(8880, 9030), rand(-10, 6), rand(-90, 20), -rand(20, 130), rand(0.6, 1.3), rand(2, 6), '#ffffff');

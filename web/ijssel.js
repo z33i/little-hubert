@@ -7,7 +7,7 @@
 const DUTCHX = 55400, SANDBANK = { a: 56650, b: 56960 }, DIKE = { a: 57820, b: 58380 }, POLDER = { a: 60420, b: 62660 };
 const LIGHT1 = 58250, MARKSIGN = 60480, SMALLMILL = 60590, KRAAM = 60800, POT = 60745, IRON = 60858, MILLX = 61150, FOLD = { a: 61560, b: 61700 };
 const BEETS = [62020, 62080, 62140], POFX = 62300, MARKLH = 62600;
-const dutchHere = () => smooth(DUTCHX, DUTCHX + 1000, G.cam.x);
+const dutchHere = () => smooth(DUTCHX, DUTCHX + 1000, G.cam.x) * smooth(70500, 69900, G.cam.x); // ends behind the Alps
 const inDutch = () => otter.x > DUTCHX + 400;
 const onPolder = () => otter.mode === 'land' && otter.x > POLDER.a - 20 && otter.x < POLDER.b + 20;
 const gy = x => groundY(x);
@@ -166,6 +166,7 @@ function brushSheep() {
 function helloSeals() { otter.joy = 2.4; for (const s of SEALS) { s.look = 2.5; burst('heart', s.x, gy(s.x) - 30, 2, 40, 1.2, 6, '#e88d8d'); } sound.tone(220, 0.25, { type: 'sine', vol: 0.05, slide: 1.3 }); floatText(otter.x, otter.y - 90, pick(['Arf! Arf!', 'The seals roll over to look at you.', 'One seal waves a flipper. Probably.'])); bus.emit('seals'); }
 function dutchNear() {
   const o = otter; if (!inDutch()) return null; if (o.x > 64300) return amsNear(); if (o.mode !== 'land') return null; const out = [], near = (x, r) => Math.abs(o.x - x) < r;
+  { const b = lakeNear(); if (b) out.push(b); } // the skating route in winter
   if (pof.on && near(POFX, 70)) return [-3, { key: 'pofflip', label: 'Turn the poffertjes', act: flipPof }];
   if (o.x > SANDBANK.a && o.x < SANDBANK.b) out.push([20, { key: 'seals', label: 'Say hello to the seals', act: helloSeals }]);
   if (S.flags.mill && near(MILLX, 60) && mill.grind <= 0 && mill.cd <= 0) out.push([Math.abs(o.x - MILLX) * 0.4, { key: 'grind', label: 'Grind flour', act: grindFlour }]);
@@ -180,9 +181,10 @@ function dutchNear() {
 function dutchTargets(add) {
   if (!inDutch()) return;
   if (S.active.guus && !S.quests.guus && !S.flags.marklight) add(MARKLH, gy(MARKLH) - 186, 26, () => { if (++lamp.hits % 6 === 0) burst('spark', MARKLH, gy(MARKLH) - 186, 5, 50, 0.6, 3, '#fff6c0'); if (lamp.hits >= 25 && !S.flags.marklight) lampClean(); }, false);
+  zaalTargets(add); tuinTargets(add);
   for (const s of strays) add(s.x, gy(s.x) - 20, 28, () => { s.flee = 1.4; s.fdir = Math.sign(s.x - otter.x) || 1; if ((s.baa -= 1) < 0) { s.baa = 6; floatText(s.x, gy(s.x) - 50, 'BAAA!'); sound.tone(300, 0.3, { type: 'sawtooth', vol: 0.03, slide: 0.8 }); } }, false);
 }
-const dutchAims = up => (!inDutch() ? [] : up ? (S.active.guus && !S.quests.guus && !S.flags.marklight ? [[MARKLH, gy(MARKLH) - 186]] : []) : strays.map(s => [s.x, gy(s.x) - 20]));
+const dutchAims = up => (!inDutch() ? [] : up ? (S.active.guus && !S.quests.guus && !S.flags.marklight ? [[MARKLH, gy(MARKLH) - 186]] : zaalAims(up)) : strays.map(s => [s.x, gy(s.x) - 20]).concat(tuinAims()));
 function lampClean() { S.flags.marklight = true; sound.play('chime'); burst('spark', MARKLH, gy(MARKLH) - 186, 30, 140, 1.4, 4, '#fff6c0'); floatText(MARKLH, gy(MARKLH) - 230, 'Squeaky clean! The lamp shines again'); bus.emit('marklamp'); UI.dirty = true; }
 
 // ================================ Every moment
@@ -196,7 +198,7 @@ function updateDutch(dt) {
   if (pof.on) { pof.t += dt; if (pof.t > 7) flipPof(); else if (Math.random() < dt * 3) part('steam', POFX + rand(-20, 20), gy(POFX) - 56, rand(-4, 4), -rand(14, 24), 1.2, rand(5, 8), '#ffffff'); }
   pof.done -= dt;
   for (const b of beets) b.cd -= dt; for (const s of SEALS) s.look -= dt;
-  dutchGuus();
+  dutchGuus(); updateBuurt(dt);
   updateAms(dt);
   if (S.active.guus && S.quests.guus === 2) for (const q of SONGSHEETS) if (!S.dutch.sheets.includes(q.id) && hypot(q.x - o.x, sheetY(q) - (o.y - 20)) < 56) { // Guus' song sheets
     S.dutch.sheets.push(q.id); sound.play('chime'); o.joy = 2; burst('note', q.x, sheetY(q), 8, 60, 1.4, 9, '#fff6df'); floatText(o.x, o.y - 70, `A song sheet! ${S.dutch.sheets.length} of 5`); bus.emit('songsheet'); UI.dirty = true; saveGame();
@@ -290,13 +292,13 @@ function drawOranjeHat(c) { // in head space: a tall orange party hat with a lit
 // ================================ Pictures: the land
 function atD(c, L, R, x, w, fn) { if (x + w < L || x - w > R) return; c.save(); c.translate(x, gy(x) + 3); c.lineCap = c.lineJoin = 'round'; fn(c); c.restore(); }
 function drawDutchBack(c, L, R) { // before the ground: mills and lighthouses stand in it
-  if (R < DUTCHX || L > WORLD_R + 400) return;
+  if (R < DUTCHX || L > AMSEND + 400) return;
   atD(c, L, R, LIGHT1, 60, c => drawStripeLight(c)); atD(c, L, R, SMALLMILL, 120, c => { c.scale(0.62, 0.62); drawWindmill(c, G.t * 0.45, true); });
   atD(c, L, R, MILLX, 200, c => drawWindmill(c, mill.a, !!S.flags.mill)); atD(c, L, R, MARKLH, 140, drawMarkenLight);
   drawAmsBack(c, L, R);
 }
 function drawDutch(c, L, R) {
-  if (R < DUTCHX || L > WORLD_R + 400) return; const t = G.t;
+  if (R < DUTCHX || L > AMSEND + 400) return; const t = G.t;
   if (L < SANDBANK.b + 80 && R > SANDBANK.a - 80) for (const s of SEALS) atD(c, L, R, s.x, 50, c => drawSeal(c, s, t));
   if (L < DIKE.b && R > DIKE.a) { const a = Math.max(DIKE.a + 60, L), b = Math.min(DIKE.b - 60, R); if (a < b) { c.fillStyle = '#6a6a70'; c.fillRect(a, -136, b - a, 5); c.fillStyle = '#f2efe6'; for (let x = Math.ceil(a / 40) * 40; x < b; x += 40) c.fillRect(x, -134.5, 16, 1.5); } // the road on top
     for (let i = 0; i < 14; i++) { const x = 57560 + i * 16; if (x > L - 20 && x < R + 20) fillEll(c, x, gy(x) + 4, 9, 6, i % 2 ? '#4a4c52' : '#5a5c62'); } // basalt at the foot
@@ -308,7 +310,7 @@ function drawDutch(c, L, R) {
   for (const b of beets) atD(c, L, R, b.x, 30, c => drawBeet(c, b));
   for (const s of strays) atD(c, L, R, s.x, 30, c => { c.scale(s.dir, 1); drawPolderSheep(c, t, s.ph, { walk: s.walking }); });
   if (S.active.guus && S.quests.guus === 2) for (const q of SONGSHEETS) if (!S.dutch.sheets.includes(q.id) && q.x > L - 30 && q.x < R + 30) drawSongSheet(c, q.x, sheetY(q), t + q.x);
-  drawAms(c, L, R);
+  drawLake(c, L, R); drawAms(c, L, R);
 }
 function drawSign(c, text, col) { line(c, 0, 2, 0, -50, '#6a4a32', 4); c.font = '700 10px ui-rounded, system-ui'; const w = c.measureText(text).width + 18; rrect(c, -w / 2, -70, w, 22, 5); c.fillStyle = col; c.fill(); c.textAlign = 'center'; c.fillStyle = '#fff6df'; c.fillText(text, 0, -55); c.textAlign = 'left'; }
 function drawWindmill(c, a, mended) { // a tall thatched mill with a gallery. y 0 is the ground
@@ -376,14 +378,14 @@ const SONGSHEETS = [{ id: 0, x: 58060 }, { id: 1, x: 59700, under: true }, { id:
 const sheetY = q => (q.boat ? AMS.boatY - 16 : gy(q.x) - (q.under ? 22 : 18)) + Math.sin(G.t * 1.6 + q.id) * 3;
 function drawSongSheet(c, x, y, ph) { c.save(); c.translate(x, y); c.rotate(Math.sin(ph * 0.9) * 0.15); rrect(c, -9, -12, 18, 22, 2); c.fillStyle = '#fbf6ea'; c.fill(); for (let i = 0; i < 3; i++) line(c, -6, -7 + i * 5, 6, -7 + i * 5, '#9a8a70', 0.8); fillEll(c, -2, -3, 2, 1.6, '#3a3330'); line(c, 0, -3, 0, -10, '#3a3330', 0.9); fillEll(c, 4, 2, 2, 1.6, '#3a3330'); line(c, 6, 2, 6, -5, '#3a3330', 0.9); c.restore(); }
 function dutchLights(lights, L, R) {
-  if (R < DUTCHX || L > WORLD_R + 400) return; const add = (x, y, r, a, col, g) => { if (x > L - r && x < R + r) lights.push([x, y, r, a, col, g]); };
+  if (R < DUTCHX || L > AMSEND + 400) return; const add = (x, y, r, a, col, g) => { if (x > L - r && x < R + r) lights.push([x, y, r, a, col, g]); };
   add(LIGHT1, gy(LIGHT1) - 222, 140, 0.9, '#fff2b0', 0.5); if (S.flags.marklight) add(MARKLH, gy(MARKLH) - 186, 120, 0.9, '#fff2b0', 0.45);
   add(MILLX, gy(MILLX) - 138, 60, 0.85, '#ffc766', 0.3); for (const x of [MARKLH - 92, MARKLH - 40]) add(x, gy(x) - 43, 50, 0.85, '#ffc766', 0.3);
   add(POT, gy(POT) - 40, 110, 0.8, '#ffb35c', pot.n && pot.t > 0 ? 0.3 : 0.12); add(POFX, gy(POFX) - 40, 110, 0.8, '#ffb35c', pof.on ? 0.3 : 0.12);
   amsLights(lights, L, R);
 }
 function drawDutchFront(c, L, R) { // lighthouse beams sweeping over the dark water
-  if (R < DUTCHX || L > WORLD_R + 400) return; const n = smooth(0.3, 0.7, sky.night);
+  if (R < DUTCHX || L > AMSEND + 400) return; const n = smooth(0.3, 0.7, sky.night);
   if (n > 0) for (const [x, y, on] of [[LIGHT1, gy(LIGHT1) - 222, true], [MARKLH, gy(MARKLH) - 186, !!S.flags.marklight]]) { if (!on || x < L - 700 || x > R + 700) continue;
     const a = Math.sin(G.t * 0.6 + x) * 0.9, d = Math.cos(G.t * 0.6 + x) > 0 ? 1 : -1, len = 620; c.save(); c.globalAlpha = 0.16 * n * (0.6 + 0.4 * Math.abs(Math.cos(G.t * 0.6 + x))); c.fillStyle = '#fff4c0';
     c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * len, y - 40 + a * 60); c.lineTo(x + d * len, y + 30 + a * 60); c.closePath(); c.fill(); c.restore(); }

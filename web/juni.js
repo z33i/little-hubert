@@ -21,7 +21,7 @@ QUESTS.juni = [
 ];
 const juniHere = () => S.stats.favours >= 5;
 const along = () => juniHere() && S.flags.buddy && S.buddy;
-const juniHome = () => (S.built.nest !== undefined ? { x: JUNI_NEST, y: HUBERT.floor } : { x: JUNI_LOG.x, y: JUNI_LOG.y });
+const juniHome = () => (S.built.nest !== undefined && !S.flags.junihut ? { x: JUNI_NEST, y: HUBERT.floor } : { x: JUNI_LOG.x, y: JUNI_LOG.y }); // her own house on the log, once it stands (juniden.js)
 function askAlong() {
   S.buddy = !S.buddy; juni.trail = []; juni.left = 0; juni.joy = 1.6; sound.play('peep'); floatText(juni.x, juni.y - 88, S.buddy ? 'Yes! Wait for me!' : 'I will wait here'); UI.dirty = true; saveGame();
 }
@@ -42,7 +42,7 @@ function followOtter(dt) {
   j.vx = damp(j.vx, (j.x - x0) / dt, 12, dt); j.vy = damp(j.vy, (j.y - y0) / dt, 12, dt); if (Math.abs(j.vx) > 12) j.face = j.vx > 0 ? 1 : -1;
 }
 function updateJuni(dt) {
-  const j = juni, o = otter; if (!juniHere() || G.title) return;
+  const j = juni, o = otter; updateJuniDen(dt); if (!juniHere() || G.title) return;
   j.joy -= dt; j.fishT -= dt; j.paws = Math.max(0, j.paws - dt);
   if (along()) {
     followOtter(dt); j.spot = null;

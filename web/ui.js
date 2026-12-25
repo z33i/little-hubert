@@ -142,7 +142,7 @@ const UI = {
     if (cvm.width !== W * d) { cvm.width = W * d; cvm.height = H * d; }
     const c = cvm.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
     // The map only shows what you have reached: river, far river, sea, deep sea
-    const want = S.zones.northsea ? WORLD_R : S.zones.strait ? 55300 : S.zones.trench ? CAVERN.b : S.zones.kelp ? 28950 : S.zones.grotto ? 18620 : 9060; G.mapEnd = G.mapEnd ? lerp(G.mapEnd, want, 0.04) : want;
+    const want = S.zones.portodolce ? WORLD_R : S.zones.northsea ? AMSEND : S.zones.strait ? 55300 : S.zones.trench ? CAVERN.b : S.zones.kelp ? 28950 : S.zones.grotto ? 18620 : 9060; G.mapEnd = G.mapEnd ? lerp(G.mapEnd, want, 0.04) : want;
     const X = x => 26 + clamp(x, 0, G.mapEnd) / G.mapEnd * (W - 48);
     c.lineCap = 'round'; line(c, 24, 20, W - 14, 20, 'rgba(255,248,230,.5)', 14); line(c, 26, 20, W - 16, 20, '#5ea9a4', 10); if (G.mapEnd > 18700) line(c, X(18700), 20, W - 16, 20, '#4a93bd', 10); if (G.mapEnd > 29000) line(c, X(29000), 20, W - 16, 20, '#4a4a96', 10); if (G.mapEnd > WARM) { line(c, X(WARM), 20, W - 16, 20, '#3fc4c0', 10); line(c, X(46450), 19, X(49200), 19, '#f0d9a0', 6); line(c, X(52850), 19, X(53750), 19, '#f0d9a0', 6); } if (G.mapEnd > 55400) { line(c, X(55300), 20, W - 16, 20, '#6f9aa0', 10); line(c, X(57800), 19, X(58400), 19, '#8fc06a', 6); line(c, X(60380), 19, X(62700), 19, '#8fc06a', 6); line(c, X(64630), 19, W - 16, 19, '#b5654a', 6); }
     c.strokeStyle = '#8acac0'; c.lineWidth = 1.6; c.beginPath(); for (let x = 28; x < W - 18; x += 3) c.lineTo(x, 20 + Math.sin(x * 0.2 + G.t) * 1.5); c.stroke();
@@ -171,7 +171,7 @@ function findNear() {
   if (ship.on) return shipNear();
   if (flying()) return restY(B.x, B.y) - B.y < 170 && !overRock(B.x) ? { key: 'hop', label: 'Hop out', act: leaveBalloon } : null;
   let best = null, bd = 1e9;
-  for (const n of [itemNear(), poleNear(), catNear(), birdNear(), dutchNear(), isleNear(), pirateNear(), crackNear(), home2Near(), juniNear(), gardenNear(), digNear(), festNear(), snowNear()]) if (n && n[0] < bd) { bd = n[0]; best = n[1]; }
+  for (const n of [itemNear(), poleNear(), catNear(), birdNear(), dutchNear(), isleNear(), pirateNear(), crackNear(), home2Near(), juniNear(), juniDenNear(), italyNear(), ibizaNear(), gardenNear(), digNear(), festNear(), snowNear()]) if (n && n[0] < bd) { bd = n[0]; best = n[1]; }
   for (const id in FRIENDS) { if (id === 'juni') continue; const p = friendPos(id), d = hypot(p.x - otter.x, (p.y - otter.y) * 0.7), e = isGuest(id) ? d * 0.2 : d; if (d < FRIENDS[id].r && e < bd) { bd = e; best = { key: 't' + id, label: id === 'rocco' && S.met.rocco ? 'Trade with Rocco' : S.met[id] ? `Talk to ${FRIENDS[id].name}` : 'Say hello', act: () => talkTo(id) }; } }
   { const d = damNear(); if (d && d[0] < bd) { bd = d[0]; best = d[1]; } }
   if (S.perks.balloon && B.k >= 1) { const d = hypot(B.x - otter.x, (B.y - otter.y) * 0.8); if (d < 118 && d < bd) { bd = d; best = { key: 'balloon', label: 'Climb into the balloon', act: boardBalloon }; } }

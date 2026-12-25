@@ -2,13 +2,14 @@
 // Amsterdam, past the IJsselmeer: quays and grachten, narrow houses leaning together, bridges with bicycles,
 // Koos the coot, who builds his nest from whatever falls into the canal, and a stage on the Prinsengracht,
 // where Guus Meeuwis gives a concert once it is built. The melodies and words of the songs are our own.
+// His concert hall at the end of the last quay is in hall.js; on rainy and snowy evenings he plays there instead.
 
-const AMS = { a: 64630, b: WORLD_R, quays: [[64630, 65700], [66100, 66900], [67620, 68400], [68800, WORLD_R + 400]], canals: [[65700, 66100], [66900, 67620], [68400, 68800]], boatY: -24 };
+const AMS = { a: 64630, b: AMSEND, quays: [[64630, 65700], [66100, 66900], [67620, 68400], [68800, AMSEND]], canals: [[65700, 66100], [66900, 67620], [68400, 68800]], boatY: -24 };
 const CSX = 64960, CHURCH = 67990, BIKERACK = 65470, TULIPS = 66520, NEST = 65684, STAGEX = 67260, STAGEY = -20, QUAY = -32;
 const amsHere = () => smooth(AMS.a - 900, AMS.a, G.cam.x);
 const inAms = () => otter.x > AMS.a - 300;
 platforms.push({ x: 65900, w: 440, y: QUAY, type: 'dutch', id: 'brug1' }, { x: STAGEX, w: 240, y: STAGEY, type: 'dutch', id: 'stage' }, { x: 68560, w: 180, y: AMS.boatY, type: 'dutch', id: 'woonboot' });
-KEEP.push([CSX - 300, CSX + 300, 'land'], [BIKERACK - 70, BIKERACK + 70, 'land'], [TULIPS - 60, TULIPS + 60, 'land'], [65690, 66110, 'float'], [66890, 67630, 'float'], [68390, 68810, 'float']);
+KEEP.push([66140, 66400, 'land'], [CSX - 300, CSX + 300, 'land'], [BIKERACK - 70, BIKERACK + 70, 'land'], [TULIPS - 60, TULIPS + 60, 'land'], [65690, 66110, 'float'], [66890, 67630, 'float'], [68390, 68810, 'float']);
 
 FRIENDS.koos = { name: 'Koos', kind: 'Coot', x: 65630, y: groundY(65630), r: 95, pitch: 1.45, col: '#26262a', top: 46, dutch: true };
 SOAK.koos = ['I live IN the canal, friend. You will have to try harder.', 'Ha! Wet coot, happy coot.'];
@@ -27,17 +28,17 @@ QUESTS.koos = [
 ]; TASKS.push(...list); for (const t of list) TASK[t.id] = t; }
 MORE_HINTS.push(
   { id: 'bikes', text: 'The bikes lie at the bottom of the canals. Dive down and swim close to one to bring it up.', when: () => !!S.active.koos && !S.quests.koos && inAms(), done: () => S.quests.koos > 0 },
-  { id: 'stagewait', text: 'Guus plays when the lanterns are lit. Press E by the stage to wait for the evening.', when: () => concertDue() && !evening() && Math.abs(otter.x - STAGEX) < 900, done: () => S.quests.guus > 4 },
+  { id: 'stagewait', text: 'Guus plays when the lanterns are lit. Press E by the stage to wait for the evening.', when: () => concertDue() && !evening() && Math.abs(otter.x - stageAt()[0]) < 900, done: () => S.quests.guus > 4 },
 );
 const BIKES = [65800, 66010, 67000, 67480, 68470, 68720].map((x, i) => ({ id: i, x }));
-for (const [type, xs] of [['flower', [64700, 66200, 66760, 67700, 69100, 69400]], ['shell', [65850, 67100, 68650]], ['pebble', [65950, 67400]]])
+for (const [type, xs] of [['flower', [64700, 66460, 66760, 67700, 68930, 69640]], ['shell', [65850, 67100, 68650]], ['pebble', [65950, 67400]]])
   for (const x of xs) nodes.push({ type, x, y: groundY(x) - (type === 'flower' ? 0 : 5), t: 0, ph: hash(x) * TAU, pop: 1 });
 
 // ================================ The houses along the quays
 const HOUSECOL = ['#7a3b2e', '#8a4a32', '#5a2e26', '#2f3a34', '#3a3330', '#b5654a', '#9a5a3a', '#d9c7a8', '#6a3a30'];
 const CANALHOUSES = []; { let k = 0;
-  for (const [a, b] of AMS.quays) { let x = a + 46; while (x < Math.min(b, WORLD_R + 300) - 46) {
-    if ((x > CSX - 320 && x < CSX + 320) || (x > CHURCH - 90 && x < CHURCH + 90)) { x += 40; continue; }
+  for (const [a, b] of AMS.quays) { let x = a + 46; while (x < Math.min(b, AMSEND) - 46) {
+    if ((x > CSX - 320 && x < CSX + 320) || (x > CHURCH - 90 && x < CHURCH + 90) || (x > 69000 && x < 69600)) { x += 40; continue; } // 69000-69600: the hall
     const w = 64 + Math.floor(hash(k + 500) * 4) * 10; CANALHOUSES.push({ x: x + w / 2, w, h: 170 + Math.floor(hash(k + 510) * 5) * 22, col: HOUSECOL[Math.floor(hash(k + 520) * HOUSECOL.length)], g: Math.floor(hash(k + 530) * 4), lean: (hash(k + 540) - 0.5) * 0.03, k }); x += w + 2; k++; } } }
 function drawCanalHouse(c, h, n) {
   const { w } = h, H = h.h, m = col => mix(col, '#262a44', n), light = h.col === '#d9c7a8'; c.save(); c.translate(h.x, QUAY + 3); c.transform(1, 0, h.lean, 1, 0, 0);
@@ -85,7 +86,9 @@ function drawAmsSky(c, L, w, k, far) { // the city far away: gables, a dome, tow
 }
 
 // ================================ The concert
-const conc = { on: false, t: 0, i: 0, ev: [], sing: 0, note: 67, home: {}, lyric: '', left: 0 };
+const conc = { on: false, t: 0, i: 0, ev: [], sing: 0, note: 67, home: {}, lyric: '', left: 0, at: 'stage' };
+const venue = () => (conc.on ? conc.at : zaalTonight() ? 'zaal' : 'stage'); // tonight on the Prinsengracht, or in the hall
+const stageAt = () => (venue() === 'zaal' ? [ZAALSTAGE, ZAALSTAGEY] : [STAGEX, STAGEY]);
 const evening = () => S.time > 0.62 || S.time < 0.04;
 const concertDue = () => !!S.flags.stage && ((!!S.active.guus && S.quests.guus === 4) || S.quests.guus > 4);
 const midi = m => 440 * 2 ** ((m - 69) / 12);
@@ -102,36 +105,43 @@ const SONGS = [ // [seconds per beat, melody as midi/beats pairs, chords per bar
 ];
 const AUDIENCE = { femke: [67700, QUAY], bram: [67790, QUAY], kees: [66840, QUAY], tineke: [66770, QUAY], koos: [67650, QUAY] };
 function startConcert() {
-  const ev = [], at = (t, fn) => ev.push([t, fn]); let t = 2.2;
-  at(0.2, () => { floatText(STAGEX, STAGEY - 130, 'Goedenavond, Amsterdam!', '#ffe9b0'); applause(1.4); });
-  SONGS.forEach(([spb, mel, chords, words], si) => {
-    let b = 0; for (let i = 0; i < mel.length; i += 2) { const m = mel[i], d = mel[i + 1] * spb, t0 = t + b * spb; at(t0, () => { sound.tone(midi(m), d * 0.92, { type: 'triangle', vol: 0.05, attack: 0.02 }); conc.sing = d * 0.8; conc.note = m; }); b += mel[i + 1]; }
+  const ev = [], at = (t, fn) => ev.push([t, fn]), beats = []; let t = 2.2; conc.at = venue(); conc.act = conc.at === 'zaal' ? zaalAct() : 'guus';
+  const [SX, SY] = stageAt(), songs = conc.at === 'zaal' ? actSongs(conc.act) : SONGS;
+  at(0.2, () => { floatText(SX, SY - 130, 'Goedenavond, Amsterdam!', '#ffe9b0'); applause(1.4); });
+  songs.forEach(([spb, mel, chords, words, voice], si) => { // voice: how the tune sounds, triangle unless the song says otherwise
+    let b = 0; for (let i = 0; i < mel.length; i += 2) { const m = mel[i], d = mel[i + 1] * spb, t0 = t + b * spb; at(t0, () => { if (voice === 'bell') { sound.pluck(midi(m), 0.07); sound.pluck(midi(m + 12), 0.02); } else sound.tone(midi(m), d * 0.92, { type: voice || 'triangle', vol: voice === 'sawtooth' ? 0.022 : 0.05, attack: 0.02 }); conc.sing = d * 0.8; conc.note = m; }); b += mel[i + 1]; }
+    for (let k = 0; k < b; k++) beats.push(t + k * spb); // for the drum
     chords.forEach((ch, bi) => { for (const beat of [0, 2]) at(t + (bi * 4 + beat) * spb, () => { ch.forEach((m, j) => sound.tone(midi(m), spb * 1.6, { type: 'sine', vol: 0.018, when: j * 0.03 })); sound.tone(midi(ch[0] - 12), spb * 1.2, { type: 'sine', vol: 0.035 }); }); });
-    words.forEach((w, wi) => at(t + wi * 8 * spb, () => { conc.lyric = w; floatText(STAGEX, STAGEY - 150, `♪ ${w} ♪`, '#ffe9b0'); }));
-    t += b * spb; at(t, () => { conc.lyric = ''; applause(si === 2 ? 2.4 : 1.6); burst('confetti', STAGEX, STAGEY - 160, si === 2 ? 70 : 24, 240, 2.4, 6, CONFETTI); }); t += 2.6;
+    words.forEach((w, wi) => at(t + wi * 8 * spb, () => { conc.lyric = w; floatText(SX, SY - 150, `♪ ${w} ♪`, '#ffe9b0'); }));
+    const last = si === songs.length - 1; t += b * spb; at(t, () => { conc.lyric = ''; applause(last ? 2.4 : 1.6); burst('confetti', SX, SY - 160, last ? 70 : 24, 240, 2.4, 6, CONFETTI); }); t += 2.6;
   });
   at(t, endConcert);
-  Object.assign(conc, { on: true, t: 0, i: 0, ev, sing: 0, lyric: '' }); conc.home = {};
-  for (const id in AUDIENCE) { const f = FRIENDS[id]; conc.home[id] = [f.x, f.y]; f.x = AUDIENCE[id][0]; f.y = groundY(f.x); }
+  Object.assign(conc, { on: true, t: 0, i: 0, ev, beats, sing: 0, lyric: '' }); conc.home = {};
+  const seats = conc.at === 'zaal' ? { ...zaalSeats(conc.act), ...actCast(conc.act) } : AUDIENCE; // the audience, and guests on the stage
+  for (const id in seats) { const f = FRIENDS[id]; conc.home[id] = [f.x, f.y]; f.x = seats[id][0]; f.y = seats[id][1] ?? groundY(f.x); }
   sound.play('level'); UI.dirty = true;
 }
 function applause(d) { for (let i = 0; i < 3; i++) sound.hiss(d * (0.6 + i * 0.2), 2400 + i * 600, 0.03); }
-function stopConcert() { conc.on = false; conc.lyric = ''; for (const id in conc.home) { const [x, y] = conc.home[id]; Object.assign(FRIENDS[id], { x, y }); } conc.home = {}; }
+function stopConcert() { conc.on = false; conc.lyric = ''; stopDrum(); for (const id in conc.home) { const [x, y] = conc.home[id]; Object.assign(FRIENDS[id], { x, y }); } conc.home = {}; }
 function endConcert() {
-  stopConcert(); S.dutch.show = S.day; otter.joy = 3; sound.play('level'); burst('confetti', STAGEX, STAGEY - 200, 90, 320, 3, 7, CONFETTI);
-  UI.toast('What a night on the Prinsengracht', 'Guus played all his songs, and the whole canal sang along.', 'heart'); give('shell', 3, STAGEX, STAGEY - 60); bus.emit('concert'); UI.dirty = true; saveGame();
+  const [SX, SY] = stageAt(), hall = conc.at === 'zaal'; stopConcert(); S.dutch.show = S.day; otter.joy = 3; sound.play('level'); burst('confetti', SX, SY - 200, 90, 320, 3, 7, CONFETTI);
+  if (hall) UI.toast(...actToast(conc.act), 'heart'); else UI.toast('What a night on the Prinsengracht', 'Guus played all his songs, and the whole canal sang along.', 'heart');
+  give('shell', 3, SX, SY - 60); bus.emit('concert'); if (hall) { bus.emit('zaalnight'); bus.emit('guestnight', { who: conc.act }); } UI.dirty = true; saveGame();
 }
 function singAlong() { otter.joy = 2; sound.tone(midi(conc.note + 4), 0.35, { type: 'triangle', vol: 0.035 }); burst('note', otter.x, otter.y - 60, 3, 50, 1.4, 9, '#fff6df'); bus.emit('singalong'); }
 function waitEvening() { drift(() => { S.time = 0.7; updateSky(); }); }
 function dutchGuus() { // Guus lives in his lighthouse, and plays on the stage in the evenings once it is built
-  const f = FRIENDS.guus, onStage = conc.on || (concertDue() && evening()); f.x = onStage ? STAGEX : MARKLH - 92; f.y = onStage ? STAGEY : groundY(f.x);
+  if (dinnerOn()) return; // he is at the table in the hall
+  const f = FRIENDS.guus, onStage = conc.on || (concertDue() && evening()), [SX, SY] = stageAt(), aside = venue() === 'zaal' && zaalAct() !== 'guus'; // a guest plays: Guus listens by the stage
+  f.x = onStage ? (aside ? ZAALX + 70 : SX) : MARKLH - 92; f.y = onStage ? (aside ? QUAY : SY) : groundY(f.x);
 }
 
 // ================================ E, and every moment
 function amsNear() {
-  const o = otter, near = (x, r) => Math.abs(o.x - x) < r;
-  if (conc.on && near(STAGEX, 760)) return [-2, { key: 'sing', label: 'Sing along', act: singAlong }];
-  if (concertDue() && !evening() && near(STAGEX, 450)) return [5, { key: 'waitev', label: 'Wait for the evening', act: waitEvening }];
+  const o = otter, near = (x, r) => Math.abs(o.x - x) < r, SX = stageAt()[0];
+  if (conc.on && near(SX, 760)) return [-2, S.flags.drum && !drum.on ? { key: 'drum', label: 'Play the drum', act: startDrum } : { key: 'sing', label: 'Sing along', act: singAlong }];
+  { const b = buurtAmsNear(); if (b) return b; } // the garden on the quay, dinner in the hall
+  if (concertDue() && !evening() && near(SX, 450)) return [5, { key: 'waitev', label: 'Wait for the evening', act: waitEvening }];
   if (o.mode === 'land' && near(TULIPS, 60)) return [20, { key: 'tulips', label: 'Smell the tulips', act: () => { otter.joy = 2; burst('heart', TULIPS, QUAY - 40, 4, 40, 1.2, 6, '#f59ac0'); floatText(o.x, o.y - 90, pick(['Mmmh. Spring, in a bucket.', 'Red, yellow, pink, and one striped one. That one smells best.'])); bus.emit('tulips'); } }];
   return null;
 }
@@ -141,12 +151,12 @@ function updateAms(dt) {
     S.dutch.bikes.push(b.id); sound.play('chime'); sound.tone(1320, 0.12, { type: 'square', vol: 0.03, when: 0.1 }); sound.tone(1320, 0.12, { type: 'square', vol: 0.03, when: 0.28 }); o.joy = 2;
     floatText(o.x, o.y - 60, pick(['A bike! Ring ring!', 'Up it comes, dripping', 'This one still has a basket'])); burst('bubble', b.x, groundY(b.x) - 20, 14, 80, 1, 3); bus.emit('bike'); UI.dirty = true; saveGame();
   }
-  conc.sing -= dt;
+  conc.sing -= dt; updateZaal(dt); const [SX, SY] = stageAt();
   if (conc.on) {
-    if (Math.abs(o.x - STAGEX) > 1600 || G.title) { stopConcert(); return; } // walked away: the band packs up for tonight
+    if (Math.abs(o.x - SX) > 1600 || G.title) { stopConcert(); return; } // walked away: the band packs up for tonight
     conc.t += dt; while (conc.i < conc.ev.length && conc.ev[conc.i][0] <= conc.t) conc.ev[conc.i++][1]();
-    if (Math.random() < dt * 2.5) part('note', STAGEX + rand(-60, 60), STAGEY - 80, rand(-20, 20), -rand(30, 60), 2, 10, pick(['#fff6df', '#ffd98a', '#f59ac0']));
-  } else if (concertDue() && evening() && S.dutch.show !== S.day && Math.abs(o.x - STAGEX) < 600 && !UI.talkState && !G.locked && !G.title) startConcert();
+    if (Math.random() < dt * 2.5) part('note', SX + rand(-60, 60), SY - 80, rand(-20, 20), -rand(30, 60), 2, 10, pick(['#fff6df', '#ffd98a', '#f59ac0']));
+  } else if (concertDue() && evening() && S.dutch.show !== S.day && Math.abs(o.x - SX) < 600 && !UI.talkState && !G.locked && !G.title) startConcert();
 }
 
 // ================================ Pictures
@@ -162,6 +172,7 @@ function drawAmsBack(c, L, R) {
   if (CSX + 300 > L && CSX - 300 < R) drawCentraal(c, n);
   if (CHURCH + 60 > L && CHURCH - 60 < R) drawChurch(c, n);
   for (const h of CANALHOUSES) if (h.x + h.w > L && h.x - h.w < R) drawCanalHouse(c, h, n);
+  drawZaal(c, L, R);
 }
 function drawAms(c, L, R) {
   if (R < AMS.a - 200) return; const t = G.t, n = sky.night * 0.4, m = col => mix(col, '#2f3450', n);
@@ -171,10 +182,10 @@ function drawAms(c, L, R) {
     for (let i = 0; i < 3; i++) line(c, x0 + d * 30, QUAY + 2, x0 + d * 30, QUAY - 26, m('#3a3a40'), 3); } // and little posts
   atA(c, L, R, 65900, 240, QUAY, c => drawGrachtBridge(c, 440, n)); atA(c, L, R, STAGEX, 160, STAGEY, c => drawStage(c, t));
   atA(c, L, R, 68560, 120, AMS.boatY, c => drawHouseboat(c, n)); atA(c, L, R, BIKERACK, 80, QUAY + 2, c => drawBikeRack(c, n)); atA(c, L, R, TULIPS, 60, QUAY + 2, c => drawTulipStall(c, n));
-  atA(c, L, R, NEST, 40, surfaceY(NEST) + 2, c => drawCootNest(c));
-  for (const x of [64700, 65300, 65640, 66160, 66860, 67680, 68340, 68860, 69500]) atA(c, L, R, x, 20, QUAY + 2, c => drawAmsLamp(c, n));
+  atA(c, L, R, NEST, 40, surfaceY(NEST) + 2, c => drawCootNest(c)); drawTuin(c, L, R); drawFerry(c, L, R);
+  for (const x of [64700, 65300, 65640, 66160, 66860, 67680, 68340, 68860, 69630]) atA(c, L, R, x, 20, QUAY + 2, c => drawAmsLamp(c, n));
   if (S.active.koos && !S.quests.koos) for (const b of BIKES) if (!S.dutch.bikes.includes(b.id)) atA(c, L, R, b.x, 30, groundY(b.x) + 2, c => { c.rotate(hash(b.id) - 0.5); c.globalAlpha = 0.85; drawBike(c, '#5a6a6a'); });
-  if (conc.on) for (const [x, kind, ph] of [[67000, 'hen', 0], [67090, 'sheep', 1], [67440, 'duck', 2], [67530, 'hen2', 3]]) atA(c, L, R, x, 60, surfaceY(x) + 4, c => drawCrowdBoat(c, kind, t + ph));
+  if (conc.on && conc.at === 'stage') for (const [x, kind, ph] of [[67000, 'hen', 0], [67090, 'sheep', 1], [67440, 'duck', 2], [67530, 'hen2', 3]]) atA(c, L, R, x, 60, surfaceY(x) + 4, c => drawCrowdBoat(c, kind, t + ph));
 }
 function drawGrachtBridge(c, w, n) { // a brick bridge with a low arch and white railings, bikes leaning on it
   const m = col => mix(col, '#262a44', n); c.fillStyle = m('#7a3b2e'); c.beginPath(); c.moveTo(-w / 2, 2); c.lineTo(w / 2, 2); c.lineTo(w / 2, 40); c.lineTo(w * 0.32, 40); c.quadraticCurveTo(0, -8, -w * 0.32, 40); c.lineTo(-w / 2, 40); c.closePath(); c.fill();
@@ -214,14 +225,14 @@ function drawCrowdBoat(c, kind, t) { // a little boat full of listeners, rocking
   line(c, 30, -10, 30, -46, '#3a3330', 2); fillEll(c, 30, -50, 5, 6, '#ffd98a');
 }
 function drawAmsFront(c, L, R) {
-  if (R < AMS.a || !S.flags.stage) return; const a = 66900, b = 67620; if (b < L - 40 || a > R + 40) return;
+  drawNightsFront(c, L, R); drawDinnerFront(c, L, R); if (R < AMS.a || !S.flags.stage) return; const a = 66900, b = 67620; if (b < L - 40 || a > R + 40) return;
   c.strokeStyle = 'rgba(60,50,40,.8)'; c.lineWidth = 1.4; c.beginPath(); for (let x = a; x <= b; x += 12) { const u = (x - a) / (b - a); c.lineTo(x, -150 + Math.sin(u * Math.PI) * 40); } c.stroke(); // a string of lanterns across the canal
   for (let i = 1; i < 12; i++) { const u = i / 12, x = a + u * (b - a), y = -146 + Math.sin(u * Math.PI) * 40; fillEll(c, x, y, 5, 6, ['#ffb35c', '#f59ac0', '#ffd98a', '#8fd0ea'][i % 4]); }
-  if (conc.on) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const x = STAGEX - 100 + i * 100, s = Math.sin(G.t * 1.3 + i * 2) * 70; c.globalAlpha = 0.06; c.fillStyle = ['#ffd98a', '#f59ac0', '#8fd0ea'][i]; c.beginPath(); c.moveTo(x, STAGEY - 190); c.lineTo(x + s - 50, STAGEY + 10); c.lineTo(x + s + 50, STAGEY + 10); c.closePath(); c.fill(); } c.restore(); }
+  if (conc.on && conc.at === 'stage') { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const x = STAGEX - 100 + i * 100, s = Math.sin(G.t * 1.3 + i * 2) * 70; c.globalAlpha = 0.06; c.fillStyle = ['#ffd98a', '#f59ac0', '#8fd0ea'][i]; c.beginPath(); c.moveTo(x, STAGEY - 190); c.lineTo(x + s - 50, STAGEY + 10); c.lineTo(x + s + 50, STAGEY + 10); c.closePath(); c.fill(); } c.restore(); }
 }
 function amsLights(lights, L, R) {
   if (R < AMS.a - 200) return; const add = (x, y, r, a, col, g) => { if (x > L - r && x < R + r) lights.push([x, y, r, a, col, g]); };
-  for (const x of [64700, 65300, 65640, 66160, 66860, 67680, 68340, 68860, 69500]) add(x, QUAY - 95, 110, 0.85, '#ffd9a0', 0.4);
+  for (const x of [64700, 65300, 65640, 66160, 66860, 67680, 68340, 68860, 69630]) add(x, QUAY - 95, 110, 0.85, '#ffd9a0', 0.4);
   add(CSX, QUAY - 110, 260, 0.75, '#ffd59a', 0.14); add(68560, AMS.boatY - 30, 120, 0.8, '#ffd98a', 0.25);
-  if (S.flags.stage) { add(STAGEX, STAGEY - 120, 240, 0.7, '#ffd98a', conc.on ? 0.3 : 0.2); for (let i = 1; i < 12; i += 2) add(66900 + i * 60, -146 + Math.sin(i / 12 * Math.PI) * 40, 50, 0.9, '#ffb35c', 0.3); }
+  zaalLights(add); if (S.flags.stage) { add(STAGEX, STAGEY - 120, 240, 0.7, '#ffd98a', conc.on && conc.at === 'stage' ? 0.3 : 0.2); for (let i = 1; i < 12; i += 2) add(66900 + i * 60, -146 + Math.sin(i / 12 * Math.PI) * 40, 50, 0.9, '#ffb35c', 0.3); }
 }

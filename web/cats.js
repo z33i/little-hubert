@@ -96,11 +96,11 @@ Object.assign(QUESTS, {
       ask: ['Welcome to the royal kitchen! Mind the tail. Mine, I mean.', 'I swap fresh chicken for fish at my counter, three fish for one. Bambi will tell you she needs it. She always needs it.', 'Bring me ten fish for the soup, and I will give you a better price. Two for one, forever.'], done: ['Ten! The King will have soup for a week. Well, a day. He eats a lot for somebody who sleeps so much.', 'From now on, fresh chicken costs you two fish. Do not tell Bambi, she will want a discount too.'], reward: { shell: 6, flag: 'cheapchicken', text: 'Fresh chicken now costs 2 fish' } },
   ],
 });
-TASKS.push(
+{ const list = [ // registered in TASK too, or the chore list cannot show them
   { id: 'petbambi', text: 'Pet Bambi 3 times', ev: 'pet', n: 3, r: 2, when: () => S.met.bambi },
   { id: 'chicken', text: 'Bring Bambi fresh chicken', ev: 'bambifed', n: 1, r: 3, when: () => S.met.bambi && S.met.saffron },
   { id: 'carrynemo', text: 'Carry Nemo around for 20 seconds', ev: 'nemowalk', n: 20, r: 2, add: d => d.dt, when: () => S.met.nemo },
-);
+]; TASKS.push(...list); for (const t of list) TASK[t.id] = t; }
 MORE_HINTS.push(
   { id: 'basket', text: 'A basket on a rope hangs over Blossom Bank. Swim up to it and press E.', when: () => S.flags.basketSeen && otter.y > -900, done: () => S.zones.cats },
   { id: 'chicken', text: 'Saffron swaps fresh chicken for fish at her counter, right next to the kitchen.', when: () => atCats() && S.active.bambi && !S.quests.bambi && !haveRes('chicken'), done: () => !!S.quests.bambi },

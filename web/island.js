@@ -227,14 +227,15 @@ function updateIsle(dt) {
   if (inSpring()) { G.warm = Math.max(G.warm, 60); if (hypot(o.vx, o.vy) < 90 && (springT += dt) > 1) { springT -= 1; bus.emit('hotspring'); if (Math.random() < 0.3) part('heart', o.x, o.y - 40, 0, -26, 1.5, 7, '#e88d8d'); } }
   if (squirt.on && o.mode === 'land' && hearMe()) { if ((mango.squirt += dt) > 0.6) { mango.squirt = 0; mangoHears('squirt'); } } else mango.squirt = 0;
   const hop = o.mode === 'air'; if (hop && !hopping) mangoHears('hop'); hopping = hop;
-  if (o.x > WORLD_R - 30 && input.x > 0.2 && edgeT < 0) { edgeT = 12; floatText(o.x - 40, o.y - 70, 'This is where the canals end'); }
+  if (o.x > WORLD_R - 30 && input.x > 0.2 && edgeT < 0) { edgeT = 12; floatText(o.x - 40, o.y - 70, 'This is where the sea ends'); }
   if (Math.abs(G.cam.x - SPRING.x) < 1100 && Math.random() < dt * 9) part('steam', rand(SPRING.a + 30, SPRING.b - 30), -4, rand(-8, 8), -rand(16, 34), 3, rand(8, 15), '#ffffff');
   for (let i = 0; i < 2; i++) { const x = crestX(i); if (swellH(x) > 12 && Math.abs(x - G.cam.x) < 900 && Math.random() < dt * 16) part('drop', x - rand(4, 26), surfaceY(x) - 2, -rand(20, 90), -rand(10, 60), 0.6, rand(1.4, 3)); }
 }
 
 // ================================ The sky and the sea are warmer here, whatever the season
+const sunnyHere = () => Math.max(warmHere(), smooth(69900, 70900, G.cam.x)); // the tropics, and Italy
 function warmSky() {
-  const k = warmHere() * smooth(-1500, -900, G.cam.y); if (k <= 0) return;
+  const k = sunnyHere() * smooth(-1500, -900, G.cam.y); if (k <= 0) return;
   const d = 1 - sky.night * 0.86, dusk = smooth(0.64, 0.74, S.time) * smooth(0.87, 0.79, S.time), t = (n, col, a) => { sky[n] = mixArr(sky[n], col, a * k); };
   t('top', '#46aee2', 0.55 * d); t('hor', '#fff1cf', 0.5 * d); t('wt', '#3dd3c6', 0.74 * d); t('wd', '#1683ab', 0.66 * d);
   t('hor', '#ff9a68', 0.72 * dusk); t('top', '#8c62b4', 0.45 * dusk); t('wt', '#e59a8c', 0.24 * dusk);

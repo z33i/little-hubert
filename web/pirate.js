@@ -110,18 +110,20 @@ for (const [type, xs] of [['pebble', [51200, 51620, 52080, 52460, 54080, 54420]]
 for (const x of [51300, 51800, 54150]) vents.push({ x, t: hash(x) * 3 });
 
 // ================================ Every moment
-function shipNear() { return isleNews('tusk') ? { key: 'ttusk', label: 'Talk to Captain Tusk', act: () => talkTo('tusk') } : { key: 'hopoff', label: 'Hop off the ship', act: leaveShip }; }
+const deckNews = () => isleNews('tusk') && (S.quests.tusk < 5 || questReady('tusk')); // new harbour favours are asked off the ship
+function shipNear() { return deckNews() ? { key: 'ttusk', label: 'Talk to Captain Tusk', act: () => talkTo('tusk') } : { key: 'hopoff', label: 'Hop off the ship', act: leaveShip }; }
 function pirateNear() {
   const o = otter; if (o.mode === 'ride' || o.x < SEAWEST - 300) return null;
   if (nailing() && o.mode === 'land') {
     let best = null, bd = 34; PLANKX.forEach((dx, i) => { const d = Math.abs(ship.x + dx * ship.face - o.x); if (!plankIn(i) && d < bd) { bd = d; best = i; } });
     if (best !== null) return [bd * 0.3, { key: 'plank' + best, label: 'Nail on a plank', act: () => nailPlank(best) }];
   }
-  if (afloat() && !isleNews('tusk')) { const d = hypot(ship.x - o.x, (ship.y - o.y) * 0.8); if (d < 215) return [d * 0.3, { key: 'aboard', label: 'Climb aboard the Salty Biscuit', act: boardShip }]; }
+  if (afloat() && !deckNews()) { const d = hypot(ship.x - o.x, (ship.y - o.y) * 0.8); if (d < 215) return [d * (isleNews('tusk') ? 1.5 : 0.3), { key: 'aboard', label: 'Climb aboard the Salty Biscuit', act: boardShip }]; }
   return null;
 }
 function updatePirate(dt) {
   const o = otter, f = FRIENDS.tusk; if (ship.on && o.mode !== 'ride') ship.on = false; // drifted home from the deck
+  if (conc.on && conc.home && conc.home.tusk) return; // singing or listening in the Meeuwenzaal tonight
   if (!S.flags.launched) { Object.assign(ship, { k: 0, x: SLIPX, y: groundY(SLIPX) - 40, vx: 0, face: -1, turn: -1, tilt: -0.02 }); balls.length = 0; } else if (ship.k === null) Object.assign(ship, { k: 1, x: DOCKX, y: 0 });
   if (G.title || o.x < WARM) { if (ship.k >= 1 && !ship.on) ship.x = DOCKX; return; }
   ship.kick = damp(ship.kick, 0, 7, dt); ship.turn = damp(ship.turn, ship.face, 6, dt); ship.sail = damp(ship.sail, S.flags.launched ? 1 : 0, 1, dt);
@@ -223,7 +225,7 @@ function drawCove(c, L, R) {
     const x = 53660, y = groundY(x); drawBarrel(c, x, y - 18, 0.95, m); drawBarrel(c, x + 38, y - 16, 0.85, m);
     if (shipStage() > 4) { rrect(c, x - 64, y - 24, 44, 24, 4); c.fillStyle = m('#8a5a38'); c.fill(); for (const d of [-56, -34]) { c.fillStyle = m('#d9a441'); c.fillRect(x + d, y - 24, 5, 24); } fillEll(c, x - 42, y - 25, 19, 5, '#4a2f22'); }
   }
-  if (on(ship.x, 330)) drawShip(c);
+  drawHarbour(c, L, R, m); if (on(ship.x, 330)) drawShip(c);
 }
 function drawShipFront(c, L, R) { // the rail in front of the crew, then everything that flies or floats
   if (R < SEAWEST - 200) return; const n = sky.night * 0.5, m = (a, b = '#2b2c44') => mix(a, b, n);
